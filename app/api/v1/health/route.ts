@@ -341,7 +341,9 @@ async function checkRedis(): Promise<Check> {
   const config = validarConfigRedisRest(url, token);
   if (!config.ok) {
     if (config.reason === "nao_configurado") {
-      return { status: "degraded", latency_ms: 0, error: "not_configured", reason: "nao_configurado" };
+      // Sem Redis o limite de taxa e o debounce moram no Postgres (migration 9681):
+      // não é degradação, é o armazenamento da instalação sem Redis.
+      return { status: "ok", latency_ms: 0, reason: "nao_configurado" };
     }
     return {
       status: "down",

@@ -311,8 +311,10 @@ const schema = z.object({
   ZERNIO_PLATFORM_API_KEY: z.string().optional().default(""),
 
   // Upstash Redis
-  UPSTASH_REDIS_REST_URL: required("UPSTASH_REDIS_REST_URL"),
-  UPSTASH_REDIS_REST_TOKEN: required("UPSTASH_REDIS_REST_TOKEN"),
+  // OPCIONAL desde a migration 9681: sem Redis, o limite de taxa e o debounce usam o
+  // Postgres (`lib/rate-limit/armazenamento-postgres.ts`). Vazio = Postgres.
+  UPSTASH_REDIS_REST_URL: z.string().optional().default(""),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional().default(""),
 
   // AI providers — env-gated. Worker no-ops with skip="ai_gateway_key_missing"
   // when AI_GATEWAY_API_KEY is absent, so production boot must not be fatal.
