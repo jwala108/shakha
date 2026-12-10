@@ -1,7 +1,7 @@
 # Doutrina de Versionamento
 
 > Lei sobre o **número**: quem o decide, com que régua, e o que ele promete a quem já
-> instalou. Complementa [`packaging.md`](./packaging.md), que trata de **como** o artefato
+> instalou. Complementa `packaging.md` (removed), que trata de **como** o artefato
 > chega ao disco do cliente — aqui trata-se de **o que o número diz** sobre o que chegou.
 > Amarrada ao Definition of Done (`CLAUDE.md`).
 
@@ -48,7 +48,7 @@ e só quando o dono pediu.
 O que protege o operador na linha de baixo é o **aviso**, não o número: o bloco
 `## Requer atenção` do fragmento vira `### ⚠️ Requer atenção` na seção, e é isso que a tela de
 atualização mostra antes do `update.sh`. Continua valendo a lei de `CLAUDE.md`, da doutrina de
-packaging e do [ADR 0001](../adr/0001-packaging-e-distribuicao.md) — *bump que exige edição
+packaging e do ADR 0001 (removed) — *bump que exige edição
 manual não entra; vira issue com plano de migração* —, e o número dessa issue, quando sair,
 é decisão do dono.
 

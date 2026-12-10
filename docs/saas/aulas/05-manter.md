@@ -2,7 +2,7 @@
 
 **Entrega:** o aluno sabe quanto cada cliente custa, atualiza o sistema sem medo, tem backup
 fora da VPS e um roteiro de contrato para levar ao advogado.
-**Guias de referência:** [`../README.md`](../README.md), etapa 7; [`../coolify.md`](../coolify.md),
+**Guias de referência:** [`../README.md`](../README.md), etapa 7; ../coolify.md (removed) (removed),
 Atualizar e Backup; [`../contrato-e-lgpd.md`](../contrato-e-lgpd.md).
 
 ## Cenas

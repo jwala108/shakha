@@ -2,7 +2,7 @@
 
 **Entrega:** o CRM e o banco de dados rodando na VPS, atrás do Coolify, com cadeado, e o
 primeiro login feito.
-**Guia de referência:** [`../coolify.md`](../coolify.md), Passos 5 e 6.
+**Guia de referência:** ../coolify.md (removed) (removed), Passos 5 e 6.
 
 ## Preparar antes de gravar
 

@@ -18,7 +18,7 @@ seção A. A seção B é registro, e não tem caixa a marcar.
 
 ## A. VPS self-host — release de versão
 
-O procedimento completo está em [`doctrine/packaging.md`](doctrine/packaging.md)
+O procedimento completo está em doctrine/packaging.md (removed) (removed)
 §Checklist de release. O resumo verificável:
 
 **Antes de taguear**
@@ -37,7 +37,7 @@ O procedimento completo está em [`doctrine/packaging.md`](doctrine/packaging.md
 - [ ] O número da versão nunca foi publicado: `git tag --list 'vX.Y.Z'` vazio **e**
       `ghcr_status deskcommcrm X.Y.Z` → **404**
 
-      Use a função `ghcr_status` de [`doctrine/packaging.md`](doctrine/packaging.md)
+      Use a função `ghcr_status` de doctrine/packaging.md (removed) (removed)
       §Checklist de release. **Não use `curl` cru no GHCR**: ele responde `401`, e um corpo de
       erro não contém a versão procurada — o que faria este item aprovar qualquer coisa,
       inclusive uma versão já publicada.

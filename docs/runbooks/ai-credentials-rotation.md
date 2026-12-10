@@ -45,7 +45,7 @@ v1. Backfill é feito por job que decifra com a key antiga e recifra com a nova.
    é lida no boot, então editar o arquivo sozinho não troca chave nenhuma. Quem recria
    tudo é `bash hostgator-setup-kit/update.sh`, que roda o `up -d` sem nomear serviço;
    à mão, o comando (e a armadilha dos **dois** `-f` num host com proxy reverso próprio)
-   está em [`deploy.md`](deploy.md).
+   está em deploy.md (removed) (removed).
 6. Suba os contêineres do CRM de volta.
 7. Apague `AI_CRED_AES_KEY_OLD` de qualquer lugar persistido.
 

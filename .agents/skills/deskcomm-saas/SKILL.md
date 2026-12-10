@@ -16,7 +16,7 @@ A fonte da verdade são os guias em `docs/saas/` deste repositório:
 | Assunto | Guia |
 |---|---|
 | A jornada inteira, o modelo, o painel do dono, o primeiro cliente, o custo por cliente | `docs/saas/README.md` |
-| Instalar numa VPS com Coolify, com o banco na própria VPS; atualizar; backup | `docs/saas/coolify.md` |
+| Instalar numa VPS com Coolify, com o banco na própria VPS; atualizar; backup | docs/saas/coolify.md (removed) |
 | Planos, Stripe ou Asaas, régua, troca de plano, nota fiscal, caminho manual | `docs/saas/cobranca.md` |
 | Contrato e LGPD com o cliente final | `docs/saas/contrato-e-lgpd.md` |
 | Roteiros para quem ensina | `docs/saas/aulas/` |
@@ -44,7 +44,7 @@ Pergunte, uma por vez, e pule o que já estiver claro:
 
 | Pergunta | Se a resposta for… | Vá para |
 |---|---|---|
-| Já tem o CRM instalado? | Não | `docs/saas/coolify.md` (ou o guia `deskcomm-instalar`) |
+| Já tem o CRM instalado? | Não | docs/saas/coolify.md (removed) (ou o guia `deskcomm-instalar`) |
 | Em que versão? | Não sabe | Peça para rodar `curl -s https://SEU_DOMINIO/api/v1/health` e ler `"version"`. Cobrança com Stripe exige 1.78.0 ou mais; com Asaas, 1.79.0 ou mais. Abaixo disso, atualize primeiro |
 | Já tem cliente criado no painel? | Não | `docs/saas/README.md`, etapas 3 e 4 |
 | Vai cobrar dentro do sistema? | Sim | `docs/saas/cobranca.md` |

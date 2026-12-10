@@ -3,7 +3,7 @@
 > Lei sobre o que entra no **núcleo** do DeskcommCRM e o que entra como **extensão** instalável, e
 > sobre o que uma extensão pode ou não fazer dentro de uma instalação. Complementa
 > [`sistema-vivo.md`](./sistema-vivo.md) (toda peça tem entrada, saída, registro e laço de retorno)
-> e [`packaging.md`](./packaging.md) (nada constrói na VPS do cliente). Amarrada ao item 18 do
+> e `packaging.md` (removed) (nada constrói na VPS do cliente). Amarrada ao item 18 do
 > Definition of Done (`CLAUDE.md`).
 
 Esta é a **lei**. As decisões e o que foi recusado vivem nos documentos de decisão:

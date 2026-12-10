@@ -173,8 +173,8 @@ VPS" — verdade para o app, falso para o produto.
 
 Resolvido publicando `deskcomm-worker` e `deskcomm-scheduler` como imagens, com gate em
 tests/unit/packaging-artefato-do-cliente.test.ts (removed). Lei em
-[`doctrine/packaging.md`](doctrine/packaging.md); decisões em
-[`adr/0001-packaging-e-distribuicao.md`](adr/0001-packaging-e-distribuicao.md).
+doctrine/packaging.md (removed) (removed); decisões em
+adr/0001-packaging-e-distribuicao.md (removed) (removed).
 
 **O que continua aberto:** não existe ensaio *automatizado* de atualização numa VPS real — o
 caso U6 de [`testing/user-journey-map.md`](testing/user-journey-map.md), que foi executado à

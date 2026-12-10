@@ -114,7 +114,7 @@ tabela do §0: medir em **Settings → Usage**, limpar o que dá (§0.4), ou sub
 |---|---|---|---|
 | 1 | **Limpar** o que o repo já poda | banco (§4.1/§4.2) e mídia de `whatsapp-media` (abaixo) | espaço não volta ao disco na hora (§4.3); não toca os outros buckets |
 | 2 | **Subir de plano** | as cotas do provedor, sem mexer na instalação | não é deste repo: preço e cotas mudam no provedor (§6) |
-| 3 | **Autohospedar** o Supabase | a cota deixa de existir; o custo vira a VPS | instalação nova é um comando; migração com dados é à mão, pelo [runbook de migração](migrar-para-supabase-local.md) |
+| 3 | **Autohospedar** o Supabase | a cota deixa de existir; o custo vira a VPS | instalação nova é um comando; migração com dados é à mão, pelo runbook de migração (removed) |
 
 **1. Limpar — custo zero, e o que exatamente sai.** O cron `data-retention` roda às 04h40
 (docker/scheduler/entrypoint.sh (removed)) e poda as tabelas que crescem sozinhas; o que ele apaga e as
@@ -147,7 +147,7 @@ Storage e Realtime) — `docs/SETUP.md:11-25`. Na VPS, o kit tem o modo single-s
 Para quem **já tem dados no Supabase da nuvem**, não rode o `install-single-server.sh` por cima
 (ele grava um dono novo e roda o `install.sh`; com o schema aplicado, o `restore.sh` recusa o
 backup). O passo a passo da migração com dados está em
-[`docs/runbooks/migrar-para-supabase-local.md`](migrar-para-supabase-local.md): subir o Supabase
+docs/runbooks/migrar-para-supabase-local.md (removed) (removed): subir o Supabase
 local sem o `install.sh`, trocar as chaves do `.env`, restaurar o backup, religar o CRM com o
 overlay, subir os anexos que estão no Storage da nuvem e voltar atrás se algo der errado.
 
@@ -168,7 +168,7 @@ Tudo abaixo roda **na VPS, por SSH**, de dentro da pasta da instalação, e o
 `psql` é o do contêiner: a VPS instalada pelo kit não traz cliente de Postgres
 no host. Rode este bloco uma vez na sessão e os comandos seguintes funcionam
 copiando e colando. O porquê de cada linha está em
-[`rodar-sql-na-vps.md`](./rodar-sql-na-vps.md).
+`rodar-sql-na-vps.md` (removed).
 
 ```bash
 P="$(find /root /opt /home /var/www -maxdepth 4 -name docker-compose.prod.yml 2>/dev/null | head -1)"
@@ -244,7 +244,7 @@ docker compose -f docker-compose.prod.yml --env-file .env up -d worker
 ```
 
 (Numa VPS com proxy reverso próprio, o `up -d` do serviço `app` leva os **dois**
-arquivos de compose — ver `docs/runbooks/deploy.md`. Para o `worker` não há
+arquivos de compose — ver docs/runbooks/deploy.md (removed). Para o `worker` não há
 labels de roteamento, então esta linha basta.)
 
 ## 3. O que o worker ocioso custa hoje

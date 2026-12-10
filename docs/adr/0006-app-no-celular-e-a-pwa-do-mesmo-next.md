@@ -69,7 +69,7 @@ O manifest e o ícone continuam saindo de `platform_branding` (via `marcaDaSaida
 O kit gera o par na instalação e, no `update.sh`, gera **só se estiver vazio**. Nenhum script
 regrava um par existente: trocar a chave invalida a inscrição de todo aparelho já instalado, e
 cada atendente teria de reativar os avisos à mão. Operador não edita `.env` para ter push
-(doutrina de packaging, `docs/doctrine/packaging.md`).
+(doutrina de packaging, docs/doctrine/packaging.md (removed)).
 
 ## Alternativas recusadas
 

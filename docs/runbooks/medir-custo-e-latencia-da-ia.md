@@ -8,7 +8,7 @@ lentidão de verdade.
 Tudo aqui é **só leitura**. Rode **na VPS, de dentro da pasta da instalação**, e
 o `psql` é o do contêiner: a VPS instalada pelo kit não traz cliente de Postgres
 no host, e a connection string mora no `.env`, não no seu shell. O porquê de cada
-linha está em [`rodar-sql-na-vps.md`](./rodar-sql-na-vps.md).
+linha está em `rodar-sql-na-vps.md` (removed).
 
 ```bash
 P="$(find /root /opt /home /var/www -maxdepth 4 -name docker-compose.prod.yml 2>/dev/null | head -1)"
