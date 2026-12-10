@@ -1,4 +1,4 @@
-import { chatIdFromWaMessageId } from "@/lib/waha/message-id";
+import { chatIdFromWaMessageId } from "@/lib/channels/wa/message-id";
 
 import { canonicalPhoneBR } from "./phone-variants";
 

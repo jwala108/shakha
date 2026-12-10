@@ -90400,6 +90400,399 @@ $$;
 revoke execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uuid) to service_role;
 
+-- ---- contadores de limite de taxa e travas de debounce no Postgres, sem Redis (migration 9681) ----
+-- Espelho de supabase/migrations/20261210120000_9681_contadores_de_limite_no_postgres.sql.
+-- O limite de taxa e o debounce da indexação ganham o Postgres como armazenamento quando a
+-- instalação não tem Redis (Vercel + Supabase). O Redis segue valendo quando configurado.
+create table if not exists public.rate_limit_counters (
+  chave      text        primary key,
+  contagem   integer     not null default 1,
+  expira_em  timestamptz not null
+);
+
+comment on table public.rate_limit_counters is
+  'Contadores de limite de taxa e travas de debounce, com prazo (migration 9681). Substitui o Redis quando a instalação não o tem. Da INSTALAÇÃO, sem organization_id: a chave carrega o balde e a linha só guarda contagem. Server-side only: RLS ligada sem policy, grants só do service_role. Varrida por fn_limite_contar (amostragem de 1%).';
+
+create index if not exists idx_rate_limit_counters_expira_em
+  on public.rate_limit_counters (expira_em);
+
+alter table public.rate_limit_counters enable row level security;
+
+-- As duas origens de grant (default privileges do baseline + dono): ver 0341.
+revoke all on public.rate_limit_counters from public, anon, authenticated;
+grant select, insert, update, delete on public.rate_limit_counters to service_role;
+
+-- Conta uma chamada na janela. Atômico: o `on conflict` serializa por chave, então dois
+-- pedidos simultâneos nunca leem o mesmo valor. Janela vencida reinicia em 1.
+create or replace function public.fn_limite_contar(p_chave text, p_janela_seg integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_contagem integer;
+begin
+  if p_chave is null or length(p_chave) = 0 or p_janela_seg is null or p_janela_seg <= 0 then
+    raise exception 'fn_limite_contar: chave e janela positiva são obrigatórias' using errcode = '22023';
+  end if;
+
+  insert into public.rate_limit_counters as c (chave, contagem, expira_em)
+  values (p_chave, 1, now() + make_interval(secs => p_janela_seg))
+  on conflict (chave) do update
+    set contagem  = case when c.expira_em <= now() then 1 else c.contagem + 1 end,
+        expira_em = case when c.expira_em <= now()
+                         then now() + make_interval(secs => p_janela_seg)
+                         else c.expira_em end
+  returning contagem into v_contagem;
+
+  -- Varredura por amostragem: 1% das chamadas apaga o que venceu há mais de 1 hora.
+  -- Sem ela a tabela cresceria uma linha por balde por janela, para sempre.
+  if random() < 0.01 then
+    delete from public.rate_limit_counters where expira_em < now() - interval '1 hour';
+  end if;
+
+  return v_contagem;
+end;
+$$;
+
+-- Lê sem incrementar. Janela vencida = 0.
+create or replace function public.fn_limite_ler(p_chave text)
+returns integer
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    (select contagem from public.rate_limit_counters where chave = p_chave and expira_em > now()),
+    0
+  );
+$$;
+
+-- Penalidade com prazo próprio: "bloqueado pelos próximos N segundos a partir de AGORA".
+create or replace function public.fn_limite_penalizar(p_chave text, p_segundos integer)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if p_chave is null or length(p_chave) = 0 or p_segundos is null or p_segundos <= 0 then
+    return;
+  end if;
+  insert into public.rate_limit_counters (chave, contagem, expira_em)
+  values (p_chave, 1, now() + make_interval(secs => p_segundos))
+  on conflict (chave) do update
+    set contagem = 1, expira_em = excluded.expira_em;
+end;
+$$;
+
+-- Segundos que ainda restam do prazo da chave. 0 = livre.
+create or replace function public.fn_limite_restante(p_chave text)
+returns integer
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    (select ceil(extract(epoch from (expira_em - now())))::integer
+       from public.rate_limit_counters
+      where chave = p_chave and expira_em > now()),
+    0
+  );
+$$;
+
+-- Apaga chaves (o desbloqueio). Devolve quantas linhas saíram.
+create or replace function public.fn_limite_apagar(p_chaves text[])
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_apagadas integer;
+begin
+  delete from public.rate_limit_counters where chave = any (p_chaves);
+  get diagnostics v_apagadas = row_count;
+  return v_apagadas;
+end;
+$$;
+
+-- Trava de uso único com prazo (o `SET NX EX` do debounce). true = pegou a trava;
+-- false = alguém a segura e ela ainda não venceu.
+create or replace function public.fn_limite_pegar_trava(p_chave text, p_ttl_seg integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pegou boolean;
+begin
+  if p_chave is null or length(p_chave) = 0 or p_ttl_seg is null or p_ttl_seg <= 0 then
+    raise exception 'fn_limite_pegar_trava: chave e prazo positivo são obrigatórios' using errcode = '22023';
+  end if;
+
+  insert into public.rate_limit_counters as c (chave, contagem, expira_em)
+  values (p_chave, 1, now() + make_interval(secs => p_ttl_seg))
+  on conflict (chave) do update
+    set contagem = 1, expira_em = excluded.expira_em
+    where c.expira_em <= now()
+  returning true into v_pegou;
+
+  return coalesce(v_pegou, false);
+end;
+$$;
+
+-- Função nova em `public` nasce exposta: fecha as DUAS origens e abre só para o servidor.
+revoke execute on function public.fn_limite_contar(text, integer) from public, anon, authenticated;
+revoke execute on function public.fn_limite_ler(text) from public, anon, authenticated;
+revoke execute on function public.fn_limite_penalizar(text, integer) from public, anon, authenticated;
+revoke execute on function public.fn_limite_restante(text) from public, anon, authenticated;
+revoke execute on function public.fn_limite_apagar(text[]) from public, anon, authenticated;
+revoke execute on function public.fn_limite_pegar_trava(text, integer) from public, anon, authenticated;
+
+grant execute on function public.fn_limite_contar(text, integer) to service_role;
+grant execute on function public.fn_limite_ler(text) to service_role;
+grant execute on function public.fn_limite_penalizar(text, integer) to service_role;
+grant execute on function public.fn_limite_restante(text) to service_role;
+grant execute on function public.fn_limite_apagar(text[]) to service_role;
+grant execute on function public.fn_limite_pegar_trava(text, integer) to service_role;
+
+notify pgrst, 'reload schema';
+
+-- ---- agendamento das rotas de cron pelo pg_cron + pg_net do Supabase, sem o contêiner scheduler (migration 9682) ----
+-- Espelho de supabase/migrations/20261210130000_9682_agendador_pelo_pg_cron.sql.
+-- Só cria as funções: quem instala chama `fn_configurar_agendador(url, segredo, perfil)` uma vez.
+-- Instalação em Docker não usa nada disto e não é afetada.
+-- Chama uma rota de cron da instalação. É o que o job do pg_cron executa.
+create or replace function public.fn_chamar_cron(p_caminho text)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_url     text;
+  v_segredo text;
+begin
+  select decrypted_secret into v_url
+    from vault.decrypted_secrets where name = 'deskcomm_app_url';
+  select decrypted_secret into v_segredo
+    from vault.decrypted_secrets where name = 'deskcomm_cron_secret';
+
+  if v_url is null or v_segredo is null then
+    raise exception 'agendador não configurado: rode public.fn_configurar_agendador(url, segredo, perfil)'
+      using errcode = '55000';
+  end if;
+
+  -- 60 s de espera pela resposta; a rota worker-tick responde na hora e trabalha depois.
+  return net.http_get(
+    url := rtrim(v_url, '/') || '/' || ltrim(p_caminho, '/'),
+    headers := jsonb_build_object('Authorization', 'Bearer ' || v_segredo),
+    timeout_milliseconds := 60000
+  );
+end;
+$$;
+
+-- Liga o agendamento. Idempotente: rodar de novo troca o endereço/segredo e refaz os jobs.
+create or replace function public.fn_configurar_agendador(
+  p_url     text,
+  p_segredo text,
+  p_perfil  text default 'gratis'
+)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_id      uuid;
+  v_total   integer := 0;
+  v_rota    record;
+  v_agenda  text;
+begin
+  if p_url is null or p_url !~ '^https?://[^ ]+$' then
+    raise exception 'p_url deve ser o endereço público do app, ex.: https://seu-app.vercel.app'
+      using errcode = '22023';
+  end if;
+  if p_segredo is null or length(p_segredo) < 16 then
+    raise exception 'p_segredo deve ter pelo menos 16 caracteres (é o mesmo valor de CRON_SECRET / INTERNAL_CRON_SECRET no app)'
+      using errcode = '22023';
+  end if;
+  if p_perfil not in ('gratis', 'completo') then
+    raise exception 'p_perfil deve ser gratis ou completo' using errcode = '22023';
+  end if;
+
+  execute 'create extension if not exists pg_cron';
+  execute 'create extension if not exists pg_net with schema extensions';
+
+  -- Vault: cria ou atualiza.
+  select id into v_id from vault.secrets where name = 'deskcomm_app_url';
+  if v_id is null then
+    perform vault.create_secret(p_url, 'deskcomm_app_url', 'Endereço público do app (agendador)');
+  else
+    perform vault.update_secret(v_id, p_url);
+  end if;
+  select id into v_id from vault.secrets where name = 'deskcomm_cron_secret';
+  if v_id is null then
+    perform vault.create_secret(p_segredo, 'deskcomm_cron_secret', 'Segredo das rotas de cron (agendador)');
+  else
+    perform vault.update_secret(v_id, p_segredo);
+  end if;
+
+  -- Refaz do zero só os jobs desta instalação (prefixo `deskcomm:`).
+  perform cron.unschedule(jobid) from cron.job where jobname like 'deskcomm:%';
+
+  for v_rota in
+    select rota, agenda_completa, agenda_gratis
+      from (values
+    ('prospecting', '* * * * *', '*/5 * * * *'),
+    ('agent-dispatcher', '* * * * *', null),
+    ('followup-flow-worker', '* * * * *', '* * * * *'),
+    ('event-log-drain', '* * * * *', null),
+    ('worker-tick', '* * * * *', '* * * * *'),
+    ('routing-worker', '* * * * *', '* * * * *'),
+    ('recover-stuck-messages', '*/5 * * * *', '*/5 * * * *'),
+    ('proposta-travada', '* * * * *', '*/5 * * * *'),
+    ('webhook-replay', '* * * * *', '* * * * *'),
+    ('storage-redaction?limit=50', '*/5 * * * *', '*/15 * * * *'),
+    ('snooze-watcher', '*/5 * * * *', '*/15 * * * *'),
+    ('handoff-devolucao', '*/5 * * * *', '*/15 * * * *'),
+    ('rodizio-devolucao', '*/5 * * * *', '*/15 * * * *'),
+    ('media-leitura-adiada', '*/5 * * * *', '*/15 * * * *'),
+    ('campaign-worker', '* * * * *', '* * * * *'),
+    ('cadencia-worker', '* * * * *', '* * * * *'),
+    ('mensagens-agendadas', '* * * * *', '* * * * *'),
+    ('webhook-log-retention', '*/5 * * * *', '*/15 * * * *'),
+    ('mcp-oauth-revogacao', '*/5 * * * *', '*/15 * * * *'),
+    ('channel-health', '*/5 * * * *', '*/15 * * * *'),
+    ('channel-pause-scheduler', '* * * * *', '*/5 * * * *'),
+    ('contact-avatars', '*/10 * * * *', '*/10 * * * *'),
+    ('agenda-google-refresh', '*/10 * * * *', '*/10 * * * *'),
+    ('agenda-google-sync', '* * * * *', '*/5 * * * *'),
+    ('agenda-microsoft-sync', '* * * * *', '*/5 * * * *'),
+    ('agenda-google-push', '*/5 * * * *', '*/5 * * * *'),
+    ('agenda-reminder', '*/5 * * * *', '*/5 * * * *'),
+    ('amigo-sync', '*/5 * * * *', '*/15 * * * *'),
+    ('task-reminder', '*/5 * * * *', '*/5 * * * *'),
+    ('task-recurrence', '*/10 * * * *', '*/10 * * * *'),
+    ('agenda-expira-pendentes', '*/15 * * * *', '*/15 * * * *'),
+    ('risk-watcher', '*/15 * * * *', '*/15 * * * *'),
+    ('case-stale-watcher', '7 * * * *', '7 * * * *'),
+    ('contact-phones', '*/30 * * * *', '*/30 * * * *'),
+    ('contact-names', '*/10 * * * *', '*/10 * * * *'),
+    ('contact-proposals-watcher', '17 * * * *', '17 * * * *'),
+    ('followup-sem-agente', '23 * * * *', '23 * * * *'),
+    ('contact-birthdays', '7 * * * *', '7 * * * *'),
+    ('agenda-resumo-do-dia', '*/10 * * * *', '*/10 * * * *'),
+    ('relatorio-operacao-diario', '*/15 * * * *', '*/15 * * * *'),
+    ('lead-date-field-due', '23 * * * *', '23 * * * *'),
+    ('lead-time-triggers', '37 * * * *', '37 * * * *'),
+    ('cobranca', '43 * * * *', '43 * * * *'),
+    ('canal-mudo-watcher', '50 5 * * *', '50 5 * * *'),
+    ('lgpd-sla-watcher', '0 12 * * *', '0 12 * * *'),
+    ('kb-conversations-batch', '30 3 * * *', '30 3 * * *'),
+    ('sync-model-catalog', '15 4 * * *', '15 4 * * *'),
+    ('data-retention', '40 4 * * *', '40 4 * * *'),
+    ('proposal-expiry', '0 8 * * *', '0 8 * * *'),
+    ('proposal-promised-not-created', '30 8 * * *', '30 8 * * *'),
+    ('proposal-acceptance-rate', '0 6 * * 0', '0 6 * * 0'),
+    ('media-retention', '20 5 * * *', '20 5 * * *'),
+    ('recurring-entries', '50 5 * * *', '50 5 * * *'),
+    ('catalog-feed-sync', '25 */2 * * *', '25 */2 * * *')
+      ) as t(rota, agenda_completa, agenda_gratis)
+  loop
+    v_agenda := case when p_perfil = 'gratis' then v_rota.agenda_gratis else v_rota.agenda_completa end;
+    if v_agenda is null then
+      continue;
+    end if;
+    perform cron.schedule(
+      'deskcomm:' || split_part(v_rota.rota, '?', 1),
+      v_agenda,
+      format('select public.fn_chamar_cron(%L)', 'api/v1/cron/' || v_rota.rota)
+    );
+    v_total := v_total + 1;
+  end loop;
+
+  return v_total;
+end;
+$$;
+
+-- Desliga: remove os jobs `deskcomm:*` (não toca em outros jobs do projeto) e os segredos.
+create or replace function public.fn_desligar_agendador()
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_removidos integer := 0;
+begin
+  select count(*) into v_removidos from cron.job where jobname like 'deskcomm:%';
+  perform cron.unschedule(jobid) from cron.job where jobname like 'deskcomm:%';
+  delete from vault.secrets where name in ('deskcomm_app_url', 'deskcomm_cron_secret');
+  return v_removidos;
+end;
+$$;
+
+-- Diagnóstico de uma consulta: está configurado? roda? o app recusa (401/403)?
+create or replace function public.fn_estado_do_agendador()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_jobs       integer;
+  v_configurou boolean;
+  v_falhas     integer := null;
+  v_respostas  integer := null;
+begin
+  select count(*) into v_jobs from cron.job where jobname like 'deskcomm:%';
+  select exists (select 1 from vault.secrets where name = 'deskcomm_app_url')
+     and exists (select 1 from vault.secrets where name = 'deskcomm_cron_secret')
+    into v_configurou;
+  begin
+    -- Respostas HTTP da última hora (a tabela é do pg_net e se limpa sozinha em horas).
+    select count(*) filter (where status_code is null or status_code >= 400), count(*)
+      into v_falhas, v_respostas
+      from net._http_response where created > now() - interval '1 hour';
+  exception when undefined_table or invalid_schema_name then
+    v_falhas := null;
+  end;
+  return jsonb_build_object(
+    'segredos_no_vault', v_configurou,
+    'jobs_agendados', v_jobs,
+    'respostas_http_1h', v_respostas,
+    'respostas_com_falha_1h', v_falhas
+  );
+end;
+$$;
+
+-- Função nova em `public` nasce exposta: fecha as DUAS origens e NÃO abre para ninguém —
+-- quem roda é o dono do banco (SQL Editor) e o job do pg_cron. Nada daqui é para o app.
+revoke execute on function public.fn_chamar_cron(text) from public, anon, authenticated, service_role;
+revoke execute on function public.fn_configurar_agendador(text, text, text) from public, anon, authenticated, service_role;
+revoke execute on function public.fn_desligar_agendador() from public, anon, authenticated, service_role;
+revoke execute on function public.fn_estado_do_agendador() from public, anon, authenticated, service_role;
+
+notify pgrst, 'reload schema';
+
+-- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
+--
+-- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.
+-- Os blocos de apêndice que vêm DEPOIS dela criam tabela como quem aplica o schema — e numa
+-- instalação cuja SUPABASE_DB_ADMIN_URL foi declarada depois de o banco existir, "quem aplica"
+-- não é o dono majoritário. Sem esta segunda passada o `public` terminaria a atualização
+-- divergente de novo, e a próxima seria a que quebra.
+do $f$ begin perform public.fn_normalizar_posse_do_public(); end $f$;
+
+notify pgrst, 'reload schema';
+
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -98279,396 +98672,3 @@ create index if not exists idx_conversations_org_id
 -- (migration 0658), então nenhum `create or replace` posterior desfaz o SET.
 alter function public.fn_conversa_calcula_trava_do_contato()
   set plan_cache_mode = force_custom_plan;
-
--- ---- contadores de limite de taxa e travas de debounce no Postgres, sem Redis (migration 9681) ----
--- Espelho de supabase/migrations/20261210120000_9681_contadores_de_limite_no_postgres.sql.
--- O limite de taxa e o debounce da indexação ganham o Postgres como armazenamento quando a
--- instalação não tem Redis (Vercel + Supabase). O Redis segue valendo quando configurado.
-create table if not exists public.rate_limit_counters (
-  chave      text        primary key,
-  contagem   integer     not null default 1,
-  expira_em  timestamptz not null
-);
-
-comment on table public.rate_limit_counters is
-  'Contadores de limite de taxa e travas de debounce, com prazo (migration 9681). Substitui o Redis quando a instalação não o tem. Da INSTALAÇÃO, sem organization_id: a chave carrega o balde e a linha só guarda contagem. Server-side only: RLS ligada sem policy, grants só do service_role. Varrida por fn_limite_contar (amostragem de 1%).';
-
-create index if not exists idx_rate_limit_counters_expira_em
-  on public.rate_limit_counters (expira_em);
-
-alter table public.rate_limit_counters enable row level security;
-
--- As duas origens de grant (default privileges do baseline + dono): ver 0341.
-revoke all on public.rate_limit_counters from public, anon, authenticated;
-grant select, insert, update, delete on public.rate_limit_counters to service_role;
-
--- Conta uma chamada na janela. Atômico: o `on conflict` serializa por chave, então dois
--- pedidos simultâneos nunca leem o mesmo valor. Janela vencida reinicia em 1.
-create or replace function public.fn_limite_contar(p_chave text, p_janela_seg integer)
-returns integer
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_contagem integer;
-begin
-  if p_chave is null or length(p_chave) = 0 or p_janela_seg is null or p_janela_seg <= 0 then
-    raise exception 'fn_limite_contar: chave e janela positiva são obrigatórias' using errcode = '22023';
-  end if;
-
-  insert into public.rate_limit_counters as c (chave, contagem, expira_em)
-  values (p_chave, 1, now() + make_interval(secs => p_janela_seg))
-  on conflict (chave) do update
-    set contagem  = case when c.expira_em <= now() then 1 else c.contagem + 1 end,
-        expira_em = case when c.expira_em <= now()
-                         then now() + make_interval(secs => p_janela_seg)
-                         else c.expira_em end
-  returning contagem into v_contagem;
-
-  -- Varredura por amostragem: 1% das chamadas apaga o que venceu há mais de 1 hora.
-  -- Sem ela a tabela cresceria uma linha por balde por janela, para sempre.
-  if random() < 0.01 then
-    delete from public.rate_limit_counters where expira_em < now() - interval '1 hour';
-  end if;
-
-  return v_contagem;
-end;
-$$;
-
--- Lê sem incrementar. Janela vencida = 0.
-create or replace function public.fn_limite_ler(p_chave text)
-returns integer
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select coalesce(
-    (select contagem from public.rate_limit_counters where chave = p_chave and expira_em > now()),
-    0
-  );
-$$;
-
--- Penalidade com prazo próprio: "bloqueado pelos próximos N segundos a partir de AGORA".
-create or replace function public.fn_limite_penalizar(p_chave text, p_segundos integer)
-returns void
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  if p_chave is null or length(p_chave) = 0 or p_segundos is null or p_segundos <= 0 then
-    return;
-  end if;
-  insert into public.rate_limit_counters (chave, contagem, expira_em)
-  values (p_chave, 1, now() + make_interval(secs => p_segundos))
-  on conflict (chave) do update
-    set contagem = 1, expira_em = excluded.expira_em;
-end;
-$$;
-
--- Segundos que ainda restam do prazo da chave. 0 = livre.
-create or replace function public.fn_limite_restante(p_chave text)
-returns integer
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select coalesce(
-    (select ceil(extract(epoch from (expira_em - now())))::integer
-       from public.rate_limit_counters
-      where chave = p_chave and expira_em > now()),
-    0
-  );
-$$;
-
--- Apaga chaves (o desbloqueio). Devolve quantas linhas saíram.
-create or replace function public.fn_limite_apagar(p_chaves text[])
-returns integer
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_apagadas integer;
-begin
-  delete from public.rate_limit_counters where chave = any (p_chaves);
-  get diagnostics v_apagadas = row_count;
-  return v_apagadas;
-end;
-$$;
-
--- Trava de uso único com prazo (o `SET NX EX` do debounce). true = pegou a trava;
--- false = alguém a segura e ela ainda não venceu.
-create or replace function public.fn_limite_pegar_trava(p_chave text, p_ttl_seg integer)
-returns boolean
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_pegou boolean;
-begin
-  if p_chave is null or length(p_chave) = 0 or p_ttl_seg is null or p_ttl_seg <= 0 then
-    raise exception 'fn_limite_pegar_trava: chave e prazo positivo são obrigatórios' using errcode = '22023';
-  end if;
-
-  insert into public.rate_limit_counters as c (chave, contagem, expira_em)
-  values (p_chave, 1, now() + make_interval(secs => p_ttl_seg))
-  on conflict (chave) do update
-    set contagem = 1, expira_em = excluded.expira_em
-    where c.expira_em <= now()
-  returning true into v_pegou;
-
-  return coalesce(v_pegou, false);
-end;
-$$;
-
--- Função nova em `public` nasce exposta: fecha as DUAS origens e abre só para o servidor.
-revoke execute on function public.fn_limite_contar(text, integer) from public, anon, authenticated;
-revoke execute on function public.fn_limite_ler(text) from public, anon, authenticated;
-revoke execute on function public.fn_limite_penalizar(text, integer) from public, anon, authenticated;
-revoke execute on function public.fn_limite_restante(text) from public, anon, authenticated;
-revoke execute on function public.fn_limite_apagar(text[]) from public, anon, authenticated;
-revoke execute on function public.fn_limite_pegar_trava(text, integer) from public, anon, authenticated;
-
-grant execute on function public.fn_limite_contar(text, integer) to service_role;
-grant execute on function public.fn_limite_ler(text) to service_role;
-grant execute on function public.fn_limite_penalizar(text, integer) to service_role;
-grant execute on function public.fn_limite_restante(text) to service_role;
-grant execute on function public.fn_limite_apagar(text[]) to service_role;
-grant execute on function public.fn_limite_pegar_trava(text, integer) to service_role;
-
-notify pgrst, 'reload schema';
-
--- ---- agendamento das rotas de cron pelo pg_cron + pg_net do Supabase, sem o contêiner scheduler (migration 9682) ----
--- Espelho de supabase/migrations/20261210130000_9682_agendador_pelo_pg_cron.sql.
--- Só cria as funções: quem instala chama `fn_configurar_agendador(url, segredo, perfil)` uma vez.
--- Instalação em Docker não usa nada disto e não é afetada.
--- Chama uma rota de cron da instalação. É o que o job do pg_cron executa.
-create or replace function public.fn_chamar_cron(p_caminho text)
-returns bigint
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_url     text;
-  v_segredo text;
-begin
-  select decrypted_secret into v_url
-    from vault.decrypted_secrets where name = 'deskcomm_app_url';
-  select decrypted_secret into v_segredo
-    from vault.decrypted_secrets where name = 'deskcomm_cron_secret';
-
-  if v_url is null or v_segredo is null then
-    raise exception 'agendador não configurado: rode public.fn_configurar_agendador(url, segredo, perfil)'
-      using errcode = '55000';
-  end if;
-
-  -- 60 s de espera pela resposta; a rota worker-tick responde na hora e trabalha depois.
-  return net.http_get(
-    url := rtrim(v_url, '/') || '/' || ltrim(p_caminho, '/'),
-    headers := jsonb_build_object('Authorization', 'Bearer ' || v_segredo),
-    timeout_milliseconds := 60000
-  );
-end;
-$$;
-
--- Liga o agendamento. Idempotente: rodar de novo troca o endereço/segredo e refaz os jobs.
-create or replace function public.fn_configurar_agendador(
-  p_url     text,
-  p_segredo text,
-  p_perfil  text default 'gratis'
-)
-returns integer
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_id      uuid;
-  v_total   integer := 0;
-  v_rota    record;
-  v_agenda  text;
-begin
-  if p_url is null or p_url !~ '^https?://[^ ]+$' then
-    raise exception 'p_url deve ser o endereço público do app, ex.: https://seu-app.vercel.app'
-      using errcode = '22023';
-  end if;
-  if p_segredo is null or length(p_segredo) < 16 then
-    raise exception 'p_segredo deve ter pelo menos 16 caracteres (é o mesmo valor de CRON_SECRET / INTERNAL_CRON_SECRET no app)'
-      using errcode = '22023';
-  end if;
-  if p_perfil not in ('gratis', 'completo') then
-    raise exception 'p_perfil deve ser gratis ou completo' using errcode = '22023';
-  end if;
-
-  execute 'create extension if not exists pg_cron';
-  execute 'create extension if not exists pg_net with schema extensions';
-
-  -- Vault: cria ou atualiza.
-  select id into v_id from vault.secrets where name = 'deskcomm_app_url';
-  if v_id is null then
-    perform vault.create_secret(p_url, 'deskcomm_app_url', 'Endereço público do app (agendador)');
-  else
-    perform vault.update_secret(v_id, p_url);
-  end if;
-  select id into v_id from vault.secrets where name = 'deskcomm_cron_secret';
-  if v_id is null then
-    perform vault.create_secret(p_segredo, 'deskcomm_cron_secret', 'Segredo das rotas de cron (agendador)');
-  else
-    perform vault.update_secret(v_id, p_segredo);
-  end if;
-
-  -- Refaz do zero só os jobs desta instalação (prefixo `deskcomm:`).
-  perform cron.unschedule(jobid) from cron.job where jobname like 'deskcomm:%';
-
-  for v_rota in
-    select rota, agenda_completa, agenda_gratis
-      from (values
-    ('prospecting', '* * * * *', '*/5 * * * *'),
-    ('agent-dispatcher', '* * * * *', null),
-    ('followup-flow-worker', '* * * * *', '* * * * *'),
-    ('event-log-drain', '* * * * *', null),
-    ('worker-tick', '* * * * *', '* * * * *'),
-    ('routing-worker', '* * * * *', '* * * * *'),
-    ('recover-stuck-messages', '*/5 * * * *', '*/5 * * * *'),
-    ('proposta-travada', '* * * * *', '*/5 * * * *'),
-    ('webhook-replay', '* * * * *', '* * * * *'),
-    ('storage-redaction?limit=50', '*/5 * * * *', '*/15 * * * *'),
-    ('snooze-watcher', '*/5 * * * *', '*/15 * * * *'),
-    ('handoff-devolucao', '*/5 * * * *', '*/15 * * * *'),
-    ('rodizio-devolucao', '*/5 * * * *', '*/15 * * * *'),
-    ('media-leitura-adiada', '*/5 * * * *', '*/15 * * * *'),
-    ('campaign-worker', '* * * * *', '* * * * *'),
-    ('cadencia-worker', '* * * * *', '* * * * *'),
-    ('mensagens-agendadas', '* * * * *', '* * * * *'),
-    ('webhook-log-retention', '*/5 * * * *', '*/15 * * * *'),
-    ('mcp-oauth-revogacao', '*/5 * * * *', '*/15 * * * *'),
-    ('channel-health', '*/5 * * * *', '*/15 * * * *'),
-    ('channel-pause-scheduler', '* * * * *', '*/5 * * * *'),
-    ('contact-avatars', '*/10 * * * *', '*/10 * * * *'),
-    ('agenda-google-refresh', '*/10 * * * *', '*/10 * * * *'),
-    ('agenda-google-sync', '* * * * *', '*/5 * * * *'),
-    ('agenda-microsoft-sync', '* * * * *', '*/5 * * * *'),
-    ('agenda-google-push', '*/5 * * * *', '*/5 * * * *'),
-    ('agenda-reminder', '*/5 * * * *', '*/5 * * * *'),
-    ('amigo-sync', '*/5 * * * *', '*/15 * * * *'),
-    ('task-reminder', '*/5 * * * *', '*/5 * * * *'),
-    ('task-recurrence', '*/10 * * * *', '*/10 * * * *'),
-    ('agenda-expira-pendentes', '*/15 * * * *', '*/15 * * * *'),
-    ('risk-watcher', '*/15 * * * *', '*/15 * * * *'),
-    ('case-stale-watcher', '7 * * * *', '7 * * * *'),
-    ('contact-phones', '*/30 * * * *', '*/30 * * * *'),
-    ('contact-names', '*/10 * * * *', '*/10 * * * *'),
-    ('historico-import', '* * * * *', '*/5 * * * *'),
-    ('contact-proposals-watcher', '17 * * * *', '17 * * * *'),
-    ('followup-sem-agente', '23 * * * *', '23 * * * *'),
-    ('contact-birthdays', '7 * * * *', '7 * * * *'),
-    ('agenda-resumo-do-dia', '*/10 * * * *', '*/10 * * * *'),
-    ('relatorio-operacao-diario', '*/15 * * * *', '*/15 * * * *'),
-    ('lead-date-field-due', '23 * * * *', '23 * * * *'),
-    ('lead-time-triggers', '37 * * * *', '37 * * * *'),
-    ('cobranca', '43 * * * *', '43 * * * *'),
-    ('canal-mudo-watcher', '50 5 * * *', '50 5 * * *'),
-    ('lgpd-sla-watcher', '0 12 * * *', '0 12 * * *'),
-    ('kb-conversations-batch', '30 3 * * *', '30 3 * * *'),
-    ('sync-model-catalog', '15 4 * * *', '15 4 * * *'),
-    ('data-retention', '40 4 * * *', '40 4 * * *'),
-    ('proposal-expiry', '0 8 * * *', '0 8 * * *'),
-    ('proposal-promised-not-created', '30 8 * * *', '30 8 * * *'),
-    ('proposal-acceptance-rate', '0 6 * * 0', '0 6 * * 0'),
-    ('media-retention', '20 5 * * *', '20 5 * * *'),
-    ('recurring-entries', '50 5 * * *', '50 5 * * *'),
-    ('catalog-feed-sync', '25 */2 * * *', '25 */2 * * *')
-      ) as t(rota, agenda_completa, agenda_gratis)
-  loop
-    v_agenda := case when p_perfil = 'gratis' then v_rota.agenda_gratis else v_rota.agenda_completa end;
-    if v_agenda is null then
-      continue;
-    end if;
-    perform cron.schedule(
-      'deskcomm:' || split_part(v_rota.rota, '?', 1),
-      v_agenda,
-      format('select public.fn_chamar_cron(%L)', 'api/v1/cron/' || v_rota.rota)
-    );
-    v_total := v_total + 1;
-  end loop;
-
-  return v_total;
-end;
-$$;
-
--- Desliga: remove os jobs `deskcomm:*` (não toca em outros jobs do projeto) e os segredos.
-create or replace function public.fn_desligar_agendador()
-returns integer
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_removidos integer := 0;
-begin
-  select count(*) into v_removidos from cron.job where jobname like 'deskcomm:%';
-  perform cron.unschedule(jobid) from cron.job where jobname like 'deskcomm:%';
-  delete from vault.secrets where name in ('deskcomm_app_url', 'deskcomm_cron_secret');
-  return v_removidos;
-end;
-$$;
-
--- Diagnóstico de uma consulta: está configurado? roda? o app recusa (401/403)?
-create or replace function public.fn_estado_do_agendador()
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_jobs       integer;
-  v_configurou boolean;
-  v_falhas     integer := null;
-  v_respostas  integer := null;
-begin
-  select count(*) into v_jobs from cron.job where jobname like 'deskcomm:%';
-  select exists (select 1 from vault.secrets where name = 'deskcomm_app_url')
-     and exists (select 1 from vault.secrets where name = 'deskcomm_cron_secret')
-    into v_configurou;
-  begin
-    -- Respostas HTTP da última hora (a tabela é do pg_net e se limpa sozinha em horas).
-    select count(*) filter (where status_code is null or status_code >= 400), count(*)
-      into v_falhas, v_respostas
-      from net._http_response where created > now() - interval '1 hour';
-  exception when undefined_table or invalid_schema_name then
-    v_falhas := null;
-  end;
-  return jsonb_build_object(
-    'segredos_no_vault', v_configurou,
-    'jobs_agendados', v_jobs,
-    'respostas_http_1h', v_respostas,
-    'respostas_com_falha_1h', v_falhas
-  );
-end;
-$$;
-
--- Função nova em `public` nasce exposta: fecha as DUAS origens e NÃO abre para ninguém —
--- quem roda é o dono do banco (SQL Editor) e o job do pg_cron. Nada daqui é para o app.
-revoke execute on function public.fn_chamar_cron(text) from public, anon, authenticated, service_role;
-revoke execute on function public.fn_configurar_agendador(text, text, text) from public, anon, authenticated, service_role;
-revoke execute on function public.fn_desligar_agendador() from public, anon, authenticated, service_role;
-revoke execute on function public.fn_estado_do_agendador() from public, anon, authenticated, service_role;
-
-notify pgrst, 'reload schema';
-
--- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
---
--- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.
--- Os blocos de apêndice que vêm DEPOIS dela criam tabela como quem aplica o schema — e numa
--- instalação cuja SUPABASE_DB_ADMIN_URL foi declarada depois de o banco existir, "quem aplica"
--- não é o dono majoritário. Sem esta segunda passada o `public` terminaria a atualização
--- divergente de novo, e a próxima seria a que quebra.
-do $f$ begin perform public.fn_normalizar_posse_do_public(); end $f$;
-
-notify pgrst, 'reload schema';

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { mesmoTelefoneNaLista } from "@/lib/channels/phone-variants";
 import { logger } from "@/lib/logger";
-import { chatIdFromWaMessageId } from "@/lib/waha/message-id";
+import { chatIdFromWaMessageId } from "@/lib/channels/wa/message-id";
 
 /**
  * Os endereços de conversa individual que a resposta pode usar. Grupo (`@g.us`)

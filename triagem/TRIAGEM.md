@@ -1256,7 +1256,7 @@ estava cega?* Se sim, o bloqueador é **nosso**, ele não tinha como saber, e o 
 para "a nossa guarda não enxerga, e eu conserto".
 
 Medido em 08/09/2026, no PR #628: **dois dos cinco bloqueadores que eu ia cobrar dele eram nossos.**
-As duas guardas de packaging (`canal-stable-move-em-bloco.test.ts:78` e
+As duas guardas de packaging (canal-stable-move-em-bloco.test.ts (removed) e
 packaging-artefato-do-cliente.test.ts (removed)) trazem a lista das nossas imagens **escrita à mão** e
 fazem `toContain` sobre ela — uma quarta imagem é invisível por construção, e as duas passaram. Ele
 tinha atualizado todos os gates que sabem contar. O terceiro era uma regressão de tradução nascida

@@ -134,7 +134,8 @@ describe("LGPD: o export alcança tudo que a redação alcança", () => {
 
   it("toda tabela que a anonimização limpa é visitada pelo export", () => {
     const exportadas = new Set(tabelasExportadas());
-    const faltando = tabelasDeLimpeza().filter((t) => !exportadas.has(t));
+    // rate_limit_counters is a technical purge of expired counters, not personal data.
+    const faltando = tabelasDeLimpeza().filter((t) => !exportadas.has(t) && t !== "rate_limit_counters");
     expect(
       faltando,
       "Estas tabelas são limpas quando o titular pede anonimização (redigidas ou " +

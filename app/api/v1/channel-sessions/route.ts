@@ -11,7 +11,6 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
-import { connectWahaChannel, ChannelConnectionError } from "@/lib/channels/connect-waha";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mfaEmDivida } from "@/lib/auth/server";
 import { ok, fail } from "@/lib/api/wrappers";
@@ -23,7 +22,6 @@ import { ARCHIVED_AT, isColumnMissing, queryTolerantToMissingArchived } from "@/
 import { PROVIDERS_DE_MENSAGEM } from "@/lib/channels/capabilities";
 import { createChannelSchema } from "@/lib/schemas/channels";
 import { createClient } from "@/lib/supabase/server";
-import { getWahaClient } from "@/lib/waha/client";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { traduzirLimiteDoPlano } from "@/lib/cobranca/limites";
 
@@ -153,44 +151,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   const { user, org: activeOrg } = authz;
   if (await mfaEmDivida()) return fail("mfa_required", t("Confirme a verificação em duas etapas."), 403, { requestId });
 
-  const waha = getWahaClient();
-  if (!waha) {
-    return fail(
-      "waha_not_configured",
-      t("O WhatsApp (WAHA) não está configurado neste ambiente: faltam WAHA_API_BASE_URL e/ou WAHA_API_KEY. Configure-as e tente de novo."),
-      503,
-      { requestId },
-    );
-  }
-
-  let raw: unknown = {};
-  try {
-    raw = await req.json();
-  } catch {
-    raw = {};
-  }
-  const parsed = createChannelSchema.safeParse(raw ?? {});
-  if (!parsed.success) {
-    return fail("validation_failed", t("Dados inválidos."), 422, {
-      requestId,
-      details: parsed.error.flatten().fieldErrors as Record<string, unknown>,
-    });
-  }
-
-  try {
-    const result = await connectWahaChannel(await createClient(), createAdminClient(), waha, {
-      organizationId: activeOrg.orgId, idempotencyKey: req.headers.get("Idempotency-Key") ?? "",
-      userId: user.id, requestId, displayName: parsed.data.display_name,
-    });
-    return ok(result.channel, { requestId, status: result.replay ? 200 : 201 });
-  } catch (error) {
-    const limite = traduzirLimiteDoPlano(error, authz.user.idioma);
-    if (limite) return fail(limite.code, limite.message, 409, { requestId, details: limite.details });
-    if (error instanceof ChannelConnectionError) return fail(error.code,
-      error.code === "connection_in_progress" ? t("A conexão ainda está sendo preparada. Aguarde e tente novamente.")
-        : error.code === "connection_session_name_too_long" ? t("O identificador desta conexão passou do limite que o WhatsApp aceita. Nada foi criado no WhatsApp — atualize o sistema e tente novamente.")
-        : t("Não foi possível concluir a conexão. Abra Conexões para tentar novamente ou reparar o número."),
-      error.status, { requestId, details: error.technical });
-    return fail("internal_error", t("Não foi possível concluir a conexão. Tente novamente."), 500, { requestId });
-  }
+  // WAHA (QR-paired sessions) was removed. WhatsApp connects through the Meta Cloud API
+  // (see the Connections screen), which has its own routes.
+  return fail(
+    "channel_provider_removed",
+    t("WhatsApp por QR code (WAHA) foi removido. Conecte o WhatsApp pela API oficial da Meta em Conexões."),
+    410,
+    { requestId },
+  );
 }

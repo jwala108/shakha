@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRAZO_DO_ENVIO_DE_MIDIA_MS, useSendMessage } from "@/hooks/inbox/useSendMessage";
-import { TETO_DE_MIDIA_MS } from "@/lib/waha/teto-de-midia";
+import { TETO_DE_MIDIA_MS } from "@/lib/channels/wa/teto-de-midia";
 
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 

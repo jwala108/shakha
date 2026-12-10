@@ -1,6 +1,6 @@
 -- manifest: funções `fn_configurar_agendador`, `fn_desligar_agendador`, `fn_estado_do_agendador` e `fn_chamar_cron` — o agendamento das rotas de cron pelo `pg_cron` + `pg_net` do Supabase, para a instalação funcionar sem o contêiner `scheduler` (Vercel Hobby só aceita cron 1×/dia).
 --
--- O self-host em Docker agenda as 55 rotas de `/api/v1/cron/*` com um crontab num
+-- O self-host em Docker agenda as 54 rotas de `/api/v1/cron/*` com um crontab num
 -- contêiner (`docker/scheduler/entrypoint.sh`). Em Vercel + Supabase não há contêiner, e o
 -- Vercel Cron do plano gratuito (Hobby) só roda 1 vez por dia — insuficiente para o motor
 -- de turnos e para as rotas de 1 minuto. O Supabase, porém, traz `pg_cron` (agenda) e
@@ -136,7 +136,6 @@ begin
     ('case-stale-watcher', '7 * * * *', '7 * * * *'),
     ('contact-phones', '*/30 * * * *', '*/30 * * * *'),
     ('contact-names', '*/10 * * * *', '*/10 * * * *'),
-    ('historico-import', '* * * * *', '*/5 * * * *'),
     ('contact-proposals-watcher', '17 * * * *', '17 * * * *'),
     ('followup-sem-agente', '23 * * * *', '23 * * * *'),
     ('contact-birthdays', '7 * * * *', '7 * * * *'),

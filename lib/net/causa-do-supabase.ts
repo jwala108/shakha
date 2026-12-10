@@ -76,7 +76,7 @@ export const RUNBOOKS = {
   /** Sintoma 522/PGRST002 com zero uso: compute insuficiente no plano free. */
   semMemoriaNoFree: "docs/runbooks/supabase-sem-memoria-no-free.md",
   /** Como provar que o banco é alcançável a partir da VPS (pasta, psql, URL). */
-  testarOBancoNaVps: "docs/runbooks/rodar-sql-na-vps.md",
+  testarOBancoNaVps: "docs/runbooks/vercel-supabase.md",
   /** Qual das cinco cotas do plano grátis estourou, como medir e como sair. */
   cotaDoPlano: "docs/runbooks/custo-e-cota-do-supabase.md",
 } as const;

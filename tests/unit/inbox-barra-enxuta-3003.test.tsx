@@ -147,7 +147,6 @@ const ACOES = [
   { id: "acao-fechar", rotulo: "Fechar" },
   { id: "acao-reabrir", rotulo: "Reabrir" },
   { id: "acao-ver-contato", rotulo: "Ver contato" },
-  { id: "acao-chamar", rotulo: "Chamar" },
   { id: "acao-reservar-servico", rotulo: "Reservar serviço" },
   { id: "btn-videochamada", rotulo: "Vídeo" },
   { id: "convidar-participante", rotulo: "Convidar" },
@@ -189,7 +188,6 @@ const FILA: Cenario = {
   visiveis: ["buscar-na-conversa", "acao-assumir", "acao-transferir", "acao-fechar"],
   noMenu: [
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
     "btn-videochamada",
     "convidar-participante",
@@ -215,7 +213,6 @@ const MINHA_TRAVADA: Cenario = {
   ],
   noMenu: [
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
     "btn-videochamada",
     "convidar-participante",
@@ -232,7 +229,6 @@ const ENCERRADA: Cenario = {
   visiveis: ["buscar-na-conversa", "acao-assumir", "acao-reabrir"],
   noMenu: [
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
     "btn-videochamada",
     "convidar-participante",
@@ -247,7 +243,6 @@ const COM_DONO_AUTO_DE_PE: Cenario = {
   visiveis: ["buscar-na-conversa", "acao-assumir", "acao-transferir", "acao-fechar"],
   noMenu: [
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
     "btn-videochamada",
     "convidar-participante",
@@ -265,7 +260,6 @@ const PESSOAL: Cenario = {
   visiveis: ["buscar-na-conversa", "acao-assumir", "acao-transferir", "acao-fechar"],
   noMenu: [
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
     "btn-videochamada",
     "convidar-participante",
@@ -475,7 +469,6 @@ describe("#3003 — o menu respeita as MESMAS condições da barra", () => {
       visiveis: ["buscar-na-conversa", "acao-assumir", "acao-reabrir"],
       noMenu: [
         "acao-ver-contato",
-        "acao-chamar",
         "acao-reservar-servico",
         "btn-videochamada",
         "convidar-participante",

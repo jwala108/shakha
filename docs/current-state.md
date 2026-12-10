@@ -320,7 +320,7 @@ consequência natural de trabalho em branches paralelas, mas ilustra a regra:
    log do scheduler. Quem instala sem agendador próprio tem um segundo caminho, que roda
    **parte** dessas tarefas dentro do processo do app (`lib/relogio/executar.ts`).
    A cerca contra rota que nasce sem agendamento é
-   `tests/unit/cron-routes-scheduled.test.ts`: ele compara o diretório `app/api/v1/cron/` com
+   tests/unit/cron-routes-scheduled.test.ts (removed): ele compara o diretório `app/api/v1/cron/` com
    esse crontab nas duas direções — reprova rota de cron sem agendamento e agendamento
    apontando para rota que não existe. **Decidido em 2026-09-17, e por isso não há mais
    decisão em aberto aqui:** a operação é a instalação em VPS e a Vercel ficou só com a

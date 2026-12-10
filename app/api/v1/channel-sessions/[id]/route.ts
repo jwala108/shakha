@@ -23,7 +23,6 @@ import type { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 
-import { assertWahaConnectionIdle, ChannelConnectionError } from "@/lib/channels/connect-waha";
 import { audit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api/wrappers";
 import { loadAuthUser, mfaEmDivida } from "@/lib/auth/server";
@@ -41,7 +40,6 @@ import { apagarAssinaturaSocial } from "@/lib/channels/social/store";
 import { isChannelStatus } from "@/lib/schemas/channels";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getWahaClient, wahaFriendlyError } from "@/lib/waha/client";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
@@ -223,83 +221,8 @@ async function responderGet(
   // mesmo sinal de "não confirmado agora" do ramo abaixo.
   if (soLeitura) return ok(comImpacto({ ...session, waha_configured: false }), { requestId });
   if (user?.support?.access_mode === "support_readonly") return ok(comImpacto({ ...session, waha_configured: false }), { requestId });
-  const waha = getWahaClient();
-  // Canal oficial não tem sessão no transporte para consultar — `waha_session_name`
-  // é NULL nele por CHECK, e perguntar assim mesmo pediria `/api/sessions/null`.
-  const nomeSessao =
-    session.provider === CHANNEL_PROVIDER_WAHA ? session.waha_session_name : null;
-  if (!waha || !nomeSessao) {
-    // Nada a checar ao vivo (transporte fora do ar, ou canal que não vive nele):
-    // devolve o que está no DB, sinalizando que o estado não foi confirmado agora.
-    return ok(comImpacto({ ...session, waha_configured: false }), { requestId });
-  }
-
-  let liveStatus = session.status as string;
-  let phoneNumber = session.phone_number as string | null;
-  try {
-    const remote = await waha.getVerifiedSession(nomeSessao);
-    liveStatus = remote?.status ?? "STOPPED";
-    // O número vem do JID (`<phone>@c.us`), e a regra de quando ele VALE mora
-    // em `numeroObservadoDaSessao` — inclusive por que não basta gravar sempre.
-    // O que havia aqui só preenchia a coluna VAZIA, então um re-pareamento com
-    // outro aparelho deixava o banco mentindo para sempre.
-    phoneNumber = numeroObservadoDaSessao({
-      jid: typeof remote?.me?.id === "string" ? remote.me.id : null,
-      statusAoVivo: liveStatus,
-      gravado: phoneNumber,
-    });
-  } catch {
-    return fail("connection_status_failed", "Não foi possível conferir a conexão. Tente novamente.", 502, { requestId });
-  }
-
-  // Sincroniza o DB: sempre carimba o health check; atualiza status/telefone só se válido.
-  const checkedAt = new Date().toISOString();
-  const patch: Record<string, unknown> = { last_health_check_at: checkedAt };
-  if (isChannelStatus(liveStatus) && liveStatus !== session.status) {
-    patch.status = liveStatus;
-    patch.last_status_change_at = checkedAt;
-  }
-  if (phoneNumber && phoneNumber !== session.phone_number) patch.phone_number = phoneNumber;
-
-  const gravar = (corpo: Record<string, unknown>) =>
-    db
-      .from("channel_sessions")
-      .update(corpo)
-      .eq("organization_id", organizationId)
-      .eq("id", id);
-
-  let phoneConflict = false;
-  const { error: syncErr } = await gravar(patch);
-  if (syncErr) {
-    // 23505 aqui só pode ser a trava de número único (0106): ESTE número já está
-    // ligado em OUTRO canal ativo da org. Descartar o erro — o que esta rota
-    // fazia — deixava o canal para sempre sem telefone, sem nada na tela dizendo
-    // por quê. Regrava sem o telefone (o carimbo de saúde não pode ser refém do
-    // conflito) e devolve o conflito nomeado.
-    if (syncErr.code !== "23505") {
-      return fail("internal_error", syncErr.message, 500, { requestId });
-    }
-    phoneConflict = true;
-    phoneNumber = session.phone_number as string | null;
-    const { phone_number: _descartado, ...semTelefone } = patch;
-    const { error: retryErr } = await gravar(semTelefone);
-    if (retryErr) return fail("internal_error", retryErr.message, 500, { requestId });
-  }
-
-  return ok(
-    comImpacto({
-      id: session.id,
-      waha_session_name: session.waha_session_name,
-      display_name: session.display_name,
-      phone_number: phoneNumber,
-      status: liveStatus,
-      last_health_check_at: checkedAt,
-      waha_configured: true,
-      /** Verdadeiro = o número lido no canal já pertence a outro canal ativo desta org. */
-      phone_number_conflict: phoneConflict,
-    }),
-    { requestId },
-  );
+  // WAHA was removed: there is no transport to poll, so the stored state is returned.
+  return ok(comImpacto({ ...session, waha_configured: false }), { requestId });
 }
 
 /**
@@ -412,25 +335,7 @@ export async function DELETE(
   let robo: "desfeito" | "sem_credencial" | "falhou" | "nao_robo" = "nao_robo";
 
   if (session.provider === CHANNEL_PROVIDER_WAHA) {
-    const waha = getWahaClient();
-    if (!waha) {
-      return fail(
-        "waha_not_configured",
-        t("O WhatsApp (WAHA) não está configurado neste ambiente (faltam WAHA_API_BASE_URL e/ou WAHA_API_KEY) — sem ele o número não pode ser desconectado do aparelho."),
-        503,
-        { requestId },
-      );
-    }
-    try {
-      await assertWahaConnectionIdle(createAdminClient(), activeOrg.orgId, id);
-      await waha.logoutSession(session.waha_session_name as string);
-      await waha.deleteSession(session.waha_session_name as string);
-    } catch (err) {
-      if (err instanceof ChannelConnectionError) return fail(err.code, "Uma conexão está em andamento. Aguarde e tente novamente.", err.status, { requestId });
-      await supabase.from("channel_sessions").update({ status: "FAILED", status_reason: "connection_repair_required", last_status_change_at: now })
-        .eq("organization_id", activeOrg.orgId).eq("id", id);
-      return fail("waha_error", wahaFriendlyError(err), 502, { requestId });
-    }
+    // WAHA was removed: nothing to disconnect remotely; the row is archived below.
   } else if (session.provider === CHANNEL_PROVIDER_SOCIAL) {
     // ─── A ASSINATURA NÃO FICA ÓRFÃ NO ZERNIO (issue #2419) ───────────────────
     //
