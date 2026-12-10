@@ -37,10 +37,9 @@ import { avisarTrocaDeChave } from "@/lib/cobranca/emails";
 import { adaptador, modoDoProvedor } from "@/lib/cobranca/provedores";
 import { baseDeTesteDaCobranca } from "@/lib/cobranca/provedores/base-de-teste";
 import { ErroDoProvedor } from "@/lib/cobranca/provedores/contrato";
-import { credencialDaChave } from "@/lib/cobranca/provedores/efi";
 import { aplicarRegua } from "@/lib/cobranca/sincronizar";
 import { urlDoWebhookDaCobranca } from "@/lib/cobranca/url";
-import { PROVEDORES_DE_COBRANCA, type ProvedorDeCobranca } from "@/lib/cobranca/vocabulario";
+import { PROVEDORES_ATIVOS, type ProvedorAtivo } from "@/lib/cobranca/vocabulario";
 import { encryptKey } from "@/lib/crypto/aes_gcm";
 import { env } from "@/lib/env";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -52,38 +51,24 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const corpoSchema = z.strictObject({
-  provedor: z.enum(PROVEDORES_DE_COBRANCA),
+  provedor: z.enum(PROVEDORES_ATIVOS),
   chave: z.string().trim().min(10).max(300),
   confirmar_publicacao: z.boolean().optional(),
 });
 
 /** Onde mora a credencial de cada provedor (cifrada; a tela vê só os 4 últimos). */
-const CREDENCIAIS: Record<ProvedorDeCobranca, { chave: string; segredo: string }> = {
+const CREDENCIAIS: Record<ProvedorAtivo, { chave: string; segredo: string }> = {
   stripe: { chave: "STRIPE_SECRET_KEY", segredo: "STRIPE_WEBHOOK_SECRET" },
-  asaas: { chave: "ASAAS_API_KEY", segredo: "ASAAS_WEBHOOK_TOKEN" },
-  efi: { chave: "EFI_CLIENT", segredo: "EFI_WEBHOOK_TOKEN" },
 };
 
 type MotivoDaRecusa = "chave_invalida" | "sem_permissao" | "provedor_fora" | "modo_divergente";
-const MOTIVO_DA_RECUSA: Record<ProvedorDeCobranca, Record<MotivoDaRecusa, string>> = {
+const MOTIVO_DA_RECUSA: Record<ProvedorAtivo, Record<MotivoDaRecusa, string>> = {
   stripe: {
     chave_invalida: "O provedor não aceitou esta chave. Confira se copiou a chave secreta inteira.",
     sem_permissao:
       "Esta chave não tem permissão para cobrar. Use a chave secreta, ou uma restrita com acesso a clientes, assinaturas, faturas, checkout, portal e avisos (webhooks).",
     provedor_fora: "O provedor de pagamento não respondeu. Tente de novo em alguns minutos.",
     modo_divergente: "Com o endereço de teste ligado, só vale a chave de teste (sk_test_ ou rk_test_).",
-  },
-  asaas: {
-    chave_invalida: "O Asaas não aceitou esta chave. Confira se copiou a chave de API inteira (começa com $aact_).",
-    sem_permissao: "Esta chave do Asaas não tem permissão para cobrar. Gere uma chave nova no Asaas, em Integrações › Chaves de API.",
-    provedor_fora: "O Asaas não respondeu. Tente de novo em alguns minutos.",
-    modo_divergente: "Com o endereço de teste ligado, só vale a chave do sandbox do Asaas ($aact_hmlg_).",
-  },
-  efi: {
-    chave_invalida: "O Efi não aceitou esta credencial. Confira o Client-Id e o Client-Secret da aplicação (Produção e Homologação são pares DIFERENTES) e cole no formato ambiente:client_id:client_secret.",
-    sem_permissao: "Esta aplicação do Efi não tem a API de Cobranças habilitada. No painel do Efi, edite a aplicação e ative a API de Cobranças.",
-    provedor_fora: "O Efi não respondeu. Tente de novo em alguns minutos.",
-    modo_divergente: "Com o endereço de teste ligado, só vale a credencial de homologação (comece com teste:).",
   },
 };
 
@@ -108,26 +93,6 @@ export async function POST(req: NextRequest) {
   }
   const { provedor, chave, confirmar_publicacao } = corpo.data;
   const nomes = CREDENCIAIS[provedor];
-  // Chave antiga do Asaas, ainda válida, mas sem a marca do ambiente: não dá para
-  // saber se é sandbox ou produção. "Confira se copiou inteira" seria mentira para
-  // quem copiou certo; a frase diz o que fazer.
-  if (provedor === "efi" && credencialDaChave(chave) === null) {
-    return fail(
-      "chave_recusada",
-      "A credencial do Efi vai no formato ambiente:client_id:client_secret — por exemplo teste:1a2b3c4d5e6f:9f8e7d6c5b4a. O ambiente é teste (homologação) ou producao.",
-      422,
-      { requestId, details: { motivo: "chave_formato_invalido" } },
-    );
-  }
-  if (provedor === "asaas" && /^\$aact_(?!prod_|hmlg_)/.test(chave)) {
-    return fail(
-      "chave_recusada",
-      "Esta chave do Asaas é do formato antigo, sem a marca de teste ou produção. Gere uma chave nova no Asaas, em Integrações › Chaves de API, e cole aqui.",
-      422,
-      { requestId, details: { motivo: "chave_formato_antigo" } },
-    );
-  }
-
   const url = urlDoWebhookDaCobranca(env.NEXT_PUBLIC_APP_URL ?? "", provedor, baseDeTesteDaCobranca() !== null);
   if (!url) {
     return fail("url_publica_invalida", "Seu sistema precisa estar num endereço https público para receber avisos de pagamento.", 422, { requestId });
@@ -364,7 +329,7 @@ async function contarAssinaturasComProvedor(
  * D-7: quem assinou em teste volta ao teste grátis com os dias do plano; a régua reativa quem estava suspensa.
  * Conta em `feito` a cada conversão, para que uma falha no meio ainda diga quantas mudaram.
  */
-async function publicar(admin: SupabaseClient, provedor: ProvedorDeCobranca, feito: { convertidas: number }): Promise<void> {
+async function publicar(admin: SupabaseClient, provedor: ProvedorAtivo, feito: { convertidas: number }): Promise<void> {
   const { data, error } = await admin
     .from("cobranca_assinaturas")
     .select("organization_id, plano_id")

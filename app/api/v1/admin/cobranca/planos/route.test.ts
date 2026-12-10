@@ -54,21 +54,7 @@ describe("POST /api/v1/admin/cobranca/planos", () => {
     expect(argumentos(h.banco.cadeias[0]!, "insert")?.[0]).toEqual({ ...CORPO, moeda: "USD", updated_by: h.ator });
   });
 
-  it("⭐ plano em euro com o Asaas: 422 com nome, nada gravado — o Asaas cobraria o número como real", async () => {
-    h.provedor = "asaas";
-    const res = await POST(pedido({ ...CORPO, moeda: "EUR" }));
-    expect(res.status).toBe(422);
-    expect((await res.json()).error.message).toBe("O Asaas cobra só em real. Para dólar ou euro, conecte a Stripe.");
-    expect(h.banco.cadeias).toEqual([]);
-  });
 
-  it("⭐ plano em dólar com o Efi: 422 com nome, nada gravado — o Efi cobraria o número como real", async () => {
-    h.provedor = "efi";
-    const res = await POST(pedido({ ...CORPO, moeda: "USD" }));
-    expect(res.status).toBe(422);
-    expect((await res.json()).error.message).toBe("O Efi cobra só em real. Para dólar ou euro, conecte a Stripe.");
-    expect(h.banco.cadeias).toEqual([]);
-  });
 
   it("plano em real com o Asaas segue como sempre", async () => {
     h.provedor = "asaas";

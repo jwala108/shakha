@@ -36,7 +36,10 @@ export function documentoDoPagador(bruto: string): string | null {
 
 /** Pedir o documento só quando o checkout vai CRIAR o cliente no Asaas: quem já é cliente lá (reassinar) não digita de novo. */
 export function exigeDocumento(provedor: ProvedorDeCobranca | null, clienteJaExiste: boolean): boolean {
-  return provedor === "asaas" && !clienteJaExiste;
+  // Só o Asaas exigia CPF/CNPJ de quem paga; ele foi removido e a Stripe não pede documento.
+  void provedor;
+  void clienteJaExiste;
+  return false;
 }
 
 /** O CNPJ do cadastro da empresa vira sugestão só se o dígito confere; senão a pessoa digita. */

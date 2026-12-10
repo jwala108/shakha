@@ -58,31 +58,8 @@ describe("registro dos adaptadores de cobrança", () => {
     expect(await s.testarChave()).toEqual({ ok: true, modo: "teste" });
   });
 
-  it("⭐ asaas sem base de teste fala com a API do Asaas (/v3), a chave no header access_token, sem tocar a rede ao montar", async () => {
-    h.chave = CHAVE_ASAAS;
-    const { f, urls, chaves } = fetchQueGuarda();
-    const a = adaptador("asaas", { fetch: f });
-    expect(a.id).toBe("asaas");
-    expect(urls).toEqual([]);
-    expect(await a.testarChave()).toEqual({ ok: true, modo: "teste" });
-    expect(urls[0]).toMatch(/^https:\/\/api-sandbox\.asaas\.com\/v3\/customers\?/);
-    expect(chaves[0]).toBe(CHAVE_ASAAS);
-  });
 
-  it("⭐ asaas com a base de teste ligada vai ao dublê em loopback, com o /v3 (a Stripe fica no /v1)", async () => {
-    h.base = "http://127.0.0.1:3995";
-    h.chave = CHAVE_ASAAS;
-    const { f, urls } = fetchQueGuarda();
-    await adaptador("asaas", { fetch: f }).testarChave();
-    expect(urls[0]).toMatch(/^http:\/\/127\.0\.0\.1:3995\/v3\/customers\?/);
-  });
 
-  it("a chave do Asaas também pode vir de quem chama (a Conexão testa a DIGITADA)", async () => {
-    h.chave = null;
-    const { f, chaves } = fetchQueGuarda();
-    expect(await adaptador("asaas", { fetch: f, chave: async () => CHAVE_ASAAS }).testarChave()).toEqual({ ok: true, modo: "teste" });
-    expect(chaves[0]).toBe(CHAVE_ASAAS);
-  });
 
   it("⭐ o endpoint nasce com a marca DESTA instalação (hash da origem do app)", async () => {
     const corpos: string[] = [];
@@ -95,71 +72,12 @@ describe("registro dos adaptadores de cobrança", () => {
     expect(marca).toBe(marcaDaInstalacao("https://crm.example.com"));
   });
 
-  it("modoDoProvedor sai do prefixo da chave gravada, nos dois provedores", async () => {
-    expect(await modoDoProvedor("stripe")).toBe("teste");
-    h.chave = CHAVE_ASAAS;
-    expect(await modoDoProvedor("asaas")).toBe("teste");
-    h.chave = CHAVE_ASAAS.replace("_hmlg_", "_prod_");
-    expect(await modoDoProvedor("asaas")).toBe("producao");
-    h.chave = null;
-    expect(await modoDoProvedor("stripe")).toBeNull();
+  it("⭐ provedor legado do banco (asaas, efi) não tem adaptador: erro claro na construção, não adaptador mudo", () => {
+    expect(() => adaptador("asaas" as never)).toThrow(/sem adaptador/);
+    expect(() => adaptador("efi" as never)).toThrow(/sem adaptador/);
+  });
+
+  it("modoDoProvedor de provedor legado é null", async () => {
     expect(await modoDoProvedor("asaas")).toBeNull();
-  });
-
-  it("⭐ efi: a credencial de homologação vai ao /v1/authorize do sandbox, no Basic, e nada toca a rede ao montar", async () => {
-    h.chave = CHAVE_EFI;
-    const urls: string[] = [];
-    const autorizacoes: Array<string | null> = [];
-    const f = (async (entrada: string | URL | Request, init?: RequestInit) => {
-      urls.push(String(entrada));
-      autorizacoes.push(new Headers(init?.headers).get("authorization"));
-      return Response.json({ access_token: "token-do-efi", expires_in: 600 });
-    }) as typeof fetch;
-    const e = adaptador("efi", { fetch: f });
-    expect(e.id).toBe("efi");
-    expect(urls).toEqual([]);
-    expect(await e.testarChave()).toEqual({ ok: true, modo: "teste" });
-    expect(urls[0]).toBe("https://cobrancas-h.api.efipay.com.br/v1/authorize");
-    expect(autorizacoes[0]).toMatch(/^Basic /);
-    // A chave não aparece na URL — nem em teste.
-    expect(urls[0]).not.toContain(SEGREDO_DO_CLIENTE);
-  });
-
-  it("⭐ efi com a base de teste ligada vai ao dublê em loopback, com o /v1 (como a Stripe)", async () => {
-    h.base = "http://127.0.0.1:3995";
-    h.chave = CHAVE_EFI;
-    const urls: string[] = [];
-    const f = (async (entrada: string | URL | Request) => {
-      urls.push(String(entrada));
-      return Response.json({ access_token: "token-do-efi", expires_in: 600 });
-    }) as typeof fetch;
-    expect(await adaptador("efi", { fetch: f }).testarChave()).toEqual({ ok: true, modo: "teste" });
-    expect(urls[0]).toBe("http://127.0.0.1:3995/v1/authorize");
-  });
-
-  it("modoDoProvedor lê o prefixo da credencial do Efi", async () => {
-    h.chave = CHAVE_EFI;
-    expect(await modoDoProvedor("efi")).toBe("teste");
-    h.chave = `producao:${CLIENTE_ID}:${SEGREDO_DO_CLIENTE}`;
-    expect(await modoDoProvedor("efi")).toBe("producao");
-    h.chave = "formato-errado";
-    expect(await modoDoProvedor("efi")).toBeNull();
-  });
-
-  it("⭐ provedor fora da união é erro na construção, não adaptador mudo", () => {
-    expect(() => adaptador("mercadopago" as never)).toThrow(/provedor de cobrança desconhecido/);
-  });
-
-  it("⭐ credencial inválida do Efi não derruba os outros provedores", async () => {
-    const recusa = (async () => Response.json({ error: "invalid_client" }, { status: 401 })) as unknown as typeof fetch;
-    const lista = fetchQueGuarda().f;
-    const efi = adaptador("efi", { fetch: recusa, chave: async () => CHAVE_EFI });
-    expect(await efi.testarChave()).toEqual({ ok: false, motivo: "chave_invalida" });
-    // O mesmo processo, logo depois: Asaas e Stripe seguem respondendo.
-    expect(await adaptador("asaas", { fetch: lista, chave: async () => CHAVE_ASAAS }).testarChave()).toEqual({ ok: true, modo: "teste" });
-    expect(await adaptador("stripe", { fetch: lista, chave: async () => ["sk", "test", "51HdepoisDoEfi00"].join("_") }).testarChave()).toEqual({
-      ok: true,
-      modo: "teste",
-    });
   });
 });
