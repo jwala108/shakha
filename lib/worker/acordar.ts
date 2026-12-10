@@ -30,7 +30,7 @@ function enderecoDaInstalacao(): string | null {
 
 export async function acordarWorker(agora: number = Date.now()): Promise<void> {
   // Só onde o worker NÃO é um processo à parte. No Docker o laço já está de pé.
-  if (process.env.VERCEL !== "1" && process.env.DESKCOMM_WORKER_SERVERLESS !== "1") return;
+  if (process.env.VERCEL !== "1" && process.env.WORKER_SERVERLESS !== "1") return;
   if (agora - ultimoChute < INTERVALO_MINIMO_MS) return;
   const base = enderecoDaInstalacao();
   const segredo = env.INTERNAL_CRON_SECRET || env.INTERNAL_SECRET;

@@ -63,7 +63,6 @@ CRONS="
 * * * * *|25|api/v1/cron/worker-tick
 * * * * *|25|api/v1/cron/routing-worker
 */5 * * * *|25|api/v1/cron/recover-stuck-messages
-*/5 * * * *|25|api/v1/cron/recover-stuck-calls
 * * * * *|25|api/v1/cron/proposta-travada
 * * * * *|45|api/v1/cron/webhook-replay
 */5 * * * *|25|api/v1/cron/storage-redaction?limit=50

@@ -6,8 +6,7 @@
  * capacidade ligada mostra, a desligada esconde, e o gatilho já gravado na
  * regra continua na lista.
  *
- * SABOTAGEM: apagar a linha `"voice_call.missed": "telefonia"` de
- * `CAPACIDADE_DO_GATILHO` deixa o caso "sem telefonia" vermelho.
+ * SABOTAGEM: tirar `voice_call.missed` de `GATILHOS_SEM_FONTE` deixa o primeiro caso vermelho.
  */
 import { describe, expect, it } from "vitest";
 
@@ -15,14 +14,10 @@ import { TRIGGER_EVENTS } from "@/lib/schemas/webhooks";
 import { gatilhoOferecido } from "./labels";
 
 describe("gatilhoOferecido", () => {
-  it("sem telefonia, a ligação perdida não aparece", () => {
+  it("a ligação perdida não tem mais fonte, então não aparece", () => {
     expect(gatilhoOferecido("voice_call.missed", [])).toBe(false);
     expect(gatilhoOferecido("voice_call.missed", undefined)).toBe(false);
     expect(gatilhoOferecido("voice_call.missed", ["propostas"])).toBe(false);
-  });
-
-  it("com telefonia, a ligação perdida aparece", () => {
-    expect(gatilhoOferecido("voice_call.missed", ["telefonia"])).toBe(true);
   });
 
   it("a regra que já grava o gatilho continua mostrando-o", () => {
@@ -31,7 +26,7 @@ describe("gatilhoOferecido", () => {
 
   it("#4075 — sem conta social conectada, o comentário do Instagram não aparece", () => {
     expect(gatilhoOferecido("instagram.comment", [])).toBe(false);
-    expect(gatilhoOferecido("instagram.comment", ["telefonia"])).toBe(false);
+    expect(gatilhoOferecido("instagram.comment", ["propostas"])).toBe(false);
     expect(gatilhoOferecido("instagram.comment", ["rede_social"])).toBe(true);
     expect(gatilhoOferecido("instagram.comment", [], "instagram.comment")).toBe(true);
   });

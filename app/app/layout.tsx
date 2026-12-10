@@ -30,7 +30,6 @@ import { createClient } from "@/lib/supabase/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { capacidadesLigadas } from "@/lib/organizacao/capacidades";
 import { modulosNaTela } from "@/lib/extensions/modulos-na-tela";
-import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
 import { redeSocialEmUso } from "@/lib/channels/social/em-uso";
 import { ehOperante } from "@/lib/organizacao/operante";
 import {
@@ -47,7 +46,6 @@ import { atalhosDoMenu } from "@/lib/branding/atalhos-do-menu-leitura";
 import { AtalhosDoMenuProvider } from "@/lib/branding/atalhos-contexto";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { listarConexoesCaidas, type ConexaoCaida } from "@/lib/channels/health";
-import { VoiceCallProvider } from "@/components/voice/VoiceCallContext";
 import { ProvedorDaOcupacaoDoRodape } from "@/lib/ui/rodape-ocupado";
 import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
 
@@ -156,7 +154,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
      *    aplica. Vigiado por
      *    `tests/unit/faixa-respeita-os-canais-do-atendente.test.tsx`.
      */
-    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia, redeSocial, conectados, atalhosLidos] = await Promise.all([
+    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, redeSocial, conectados, atalhosLidos] = await Promise.all([
       admin
         .from("organizations")
         .select("onboarded_at, status, settings, timezone")
@@ -173,10 +171,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // Da INSTALAÇÃO, com a exceção DESTA empresa (#3868): decide se a porta de
       // um módulo opcional entra no menu. Sem linha da empresa = herda a instalação.
       modulosLigados(admin, activeOrg.orgId),
-      // Da ORGANIZAÇÃO (#1290): a telefonia não tem chave de instalação que o app
-      // leia — o que se mede é o tronco SIP que esta empresa salvou. Entra no
-      // mesmo `Promise.all`, então custa a consulta mais lenta, não uma espera.
-      telefoniaEmUso(admin, activeOrg.orgId),
       // #4075: conta social conectada — decide se o gatilho do comentário no
       // Instagram aparece no editor de regras. Pela SESSÃO: a leitura de canal
       // respeita a policy de quem pergunta, como a faixa de conexão caída.
@@ -265,7 +259,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       cliente_pela_venda: clientePelaVendaLigado(orgRow?.settings),
       modulos_ligados: modulos,
       // Mesma linha de `settings` já lida acima — nenhuma consulta a mais.
-      capacidades_ligadas: capacidadesLigadas(orgRow?.settings, modulos, telefonia, redeSocial),
+      capacidades_ligadas: capacidadesLigadas(orgRow?.settings, modulos, redeSocial),
       // Só slug e título descem ao navegador; o endereço do serviço fica no servidor.
       modulos_conectados: conectados.map((m) => ({ slug: m.slug, titulo: m.titulo })),
     };
@@ -380,14 +374,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const shell = (
     <ProvedorDaOcupacaoDoRodape>
       <AtalhosDoMenuProvider atalhos={atalhos}>
-      <VoiceCallProvider>
         <AppShell
           sidebarCollapsed={collapsed}
           podeAtender={Boolean(activeOrg && roleAtLeast(activeOrg.role, "agent"))}
         >
           {children}
         </AppShell>
-      </VoiceCallProvider>
       </AtalhosDoMenuProvider>
     </ProvedorDaOcupacaoDoRodape>
   );

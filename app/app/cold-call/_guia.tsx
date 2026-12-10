@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
-import { useVoiceSessionStatus } from "@/hooks/voice/useVoiceSessionStatus";
 
 const CHAVE_DO_GUIA = "cold-call-guia-visto";
 
@@ -26,15 +25,6 @@ function marcarGuiaComoVisto(): void {
 
 const PASSOS: readonly { titulo: string; texto: string; link?: { href: string; rotulo: string } }[] = [
   {
-    titulo: "Conecte o canal de voz",
-    texto: "Em Conexões, na aba de voz, leia o QR Code com o WhatsApp do número que vai ligar. Sem isso, o botão Ligar abre o discador do seu aparelho.",
-    link: { href: "/app/connections", rotulo: "Abrir Conexões" },
-  },
-  {
-    titulo: "Libere o microfone",
-    texto: "Na primeira ligação pelo CRM, o navegador pergunta se pode usar o microfone. Clique em Permitir.",
-  },
-  {
     titulo: "Importe a lista e comece",
     texto: "Em Importar planilha, suba os leads. Depois clique em Vamos começar, ligue, marque o resultado e vá para o próximo.",
   },
@@ -42,8 +32,6 @@ const PASSOS: readonly { titulo: string; texto: string; link?: { href: string; r
 
 export function GuiaDoColdCall({ aoFechar }: { aoFechar: () => void }) {
   const t = useT();
-  const { data: voz } = useVoiceSessionStatus();
-  const conectado = !!voz?.configured && !!voz.paired;
 
   const fechar = () => {
     marcarGuiaComoVisto();
@@ -79,20 +67,6 @@ export function GuiaDoColdCall({ aoFechar }: { aoFechar: () => void }) {
             </li>
           ))}
         </ol>
-
-        <p
-          className="rounded-xl border border-border/70 bg-surface px-3 py-2 text-sm text-text"
-          data-testid="status-do-canal-de-voz"
-        >
-          {t("Canal de voz")}:{" "}
-          <strong className={conectado ? "text-accent" : "text-warning"}>
-            {conectado ? t("conectado") : t("aguardando o número ser conectado")}
-          </strong>
-        </p>
-
-        <p className="text-xs leading-relaxed text-text-muted">
-          {t("Todos ligam pelo mesmo número, então conte com uma ligação por vez.")}
-        </p>
 
         <div className="flex justify-end">
           <Button onClick={fechar} data-testid="guia-entendi">

@@ -50,7 +50,6 @@ import { ReassignDialog } from "@/components/inbox/ReassignDialog";
 import { SnoozeButton } from "@/components/inbox/SnoozeButton";
 import { DialogoDeConvite, ParticipantesDaConversa } from "@/components/inbox/ParticipantesDaConversa";
 import { DialogoMoverParaFila, ItemMoverParaFila } from "@/components/inbox/MoverParaFila";
-import { DialButton } from "@/components/voice/DialButton";
 import { VideoCallButton } from "@/components/inbox/VideoCallButton";
 import { ItemReservarServico, ReservarServicoNaConversa } from "@/components/agenda/ReservarServicoNaConversa";
 import { motivoDoContato } from "@/lib/inbox/motivo-do-envio-bloqueado";
@@ -723,11 +722,6 @@ export function ConversationHeader({
                   {t("Ver contato")}
                 </Link>
               </DropdownMenuItem>
-            )}
-            {/* A chamada usa o telefone da ficha, mesmo quando o contato chegou
-                por outro canal. Grupos não representam uma pessoa para ligar. */}
-            {!conversation.is_group && c?.id && (
-              <DialButton contactId={c.id} hasPhone={!!c.phone_number} comoItemDeMenu />
             )}
             {c?.id && podeCriarTarefa && (
               <DropdownMenuItem

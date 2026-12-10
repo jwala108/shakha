@@ -108,7 +108,6 @@ begin
     ('worker-tick', '* * * * *', '* * * * *'),
     ('routing-worker', '* * * * *', '* * * * *'),
     ('recover-stuck-messages', '*/5 * * * *', '*/5 * * * *'),
-    ('recover-stuck-calls', '*/5 * * * *', null),
     ('proposta-travada', '* * * * *', '*/5 * * * *'),
     ('webhook-replay', '* * * * *', '* * * * *'),
     ('storage-redaction?limit=50', '*/5 * * * *', '*/15 * * * *'),

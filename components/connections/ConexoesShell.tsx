@@ -9,11 +9,9 @@ import { CanalChatClient } from "./CanalChatClient";
 import { CanalGraphParceiroClient } from "./CanalGraphParceiroClient";
 import { CanalOficialClient } from "./CanalOficialClient";
 import { CanalParceiroClient } from "./CanalParceiroClient";
-import { CanalVozClient } from "./CanalVozClient";
 import { ConnectionsClient } from "./ConnectionsClient";
 import { TemplatesClient } from "./TemplatesClient";
 import { TemplatesParceiroClient } from "./TemplatesParceiroClient";
-import { TelefoniaClient } from "./TelefoniaClient";
 import { useT } from "@/hooks/i18n/useT";
 import { rotaDeTemplates } from "@/lib/channels/templates-fonte";
 
@@ -47,15 +45,11 @@ export function qrDaUrl(valor: string | null): string | undefined {
 
 export function ConexoesShell({
   wahaConfigured,
-  wacallsConfigured,
-  podeCriarAgenteDeVoz,
   graphParceiro = null,
   bot = null,
   chat = null,
 }: {
   wahaConfigured: boolean;
-  wacallsConfigured: boolean;
-  podeCriarAgenteDeVoz: boolean;
   /**
    * O canal parceiro que espelha a Cloud API (recorte do #1130) é OPCIONAL DA
    * INSTALAÇÃO e nasce desligado (decisão do dono, doc 54). `null` = a
@@ -85,11 +79,7 @@ export function ConexoesShell({
       ? "oficial"
       : abaParam === "parceiro"
         ? "parceiro"
-        : abaParam === "telefonia"
-          ? "telefonia"
-          : abaParam === "voz"
-            ? "voz"
-            : abaParam === "graph" && graphParceiro
+        : abaParam === "graph" && graphParceiro
               ? "graph"
               : abaParam === "bot" && bot
                 ? "bot"
@@ -128,9 +118,7 @@ export function ConexoesShell({
             porque no dia em que houver um segundo parceiro esta aba não muda.
             Aqui fica o CONCEITO; lá dentro o cartão diz de quem se trata. */}
         <TabsTrigger value="parceiro">{t("Provedor parceiro")}</TabsTrigger>
-        <TabsTrigger value="telefonia">{t("Telefone")}</TabsTrigger>
         <TabsTrigger value="sociais">{t("Redes sociais")}</TabsTrigger>
-        <TabsTrigger value="voz">{t("Chamada de voz")}</TabsTrigger>
         {graphParceiro && <TabsTrigger value="graph">{graphParceiro.label}</TabsTrigger>}
         {bot && <TabsTrigger value="bot">{bot.label}</TabsTrigger>}
         {chat && <TabsTrigger value="chat">{chat.label}</TabsTrigger>}
@@ -157,14 +145,7 @@ export function ConexoesShell({
         />
       </TabsContent>
 
-      <TabsContent value="telefonia" className="mt-0">
-        <TelefoniaClient podeCriarAgente={podeCriarAgenteDeVoz} />
-      </TabsContent>
       <TabsContent value="sociais" className="mt-0"><RedesSociaisClient /></TabsContent>
-
-      <TabsContent value="voz" className="mt-0">
-        <CanalVozClient wacallsConfigured={wacallsConfigured} />
-      </TabsContent>
 
       {graphParceiro && (
         <TabsContent value="graph" className="mt-0">

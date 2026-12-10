@@ -38,12 +38,6 @@ vi.mock("@/lib/channels/desligar-da-organizacao", () => ({
     return [{ id: "canal-1", provedor: "qr", desfecho: "ok" }];
   }),
 }));
-vi.mock("@/lib/wacalls/client", () => ({ getWacallsClient: () => ({}) }));
-vi.mock("@/lib/voice/desparear", () => ({
-  desligarSessaoDeVozNoTransporte: vi.fn(async (_w: unknown, id: string) => {
-    passos.push(`voz.desligar:${id}`);
-  }),
-}));
 vi.mock("@/lib/nuvemshop/api-client", () => ({
   NuvemshopApiClient: class {
     async deleteWebhook(id: number) {
@@ -198,7 +192,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-const TRANSPORTE = ["canais.desligar", "voz.desligar", "nuvemshop.desligar"];
+const TRANSPORTE = ["canais.desligar", "nuvemshop.desligar"];
 const tocouTransporte = () => passos.some((p) => TRANSPORTE.some((t) => p.startsWith(t)));
 
 describe("recusas — nada é tocado", () => {
@@ -267,9 +261,7 @@ describe("a ordem", () => {
     expect(i("auth.delete:u1")).toBeGreaterThan(banco);
     expect(passos.at(-1)).toBe("audit");
 
-    expect(passos).toContain("voz.desligar:voz-1");
     expect(passos).toContain("nuvemshop.desligar:77");
-    expect(r.voz).toBe("ok");
     expect(r.nuvemshop).toBe("ok");
     expect(r.arquivos).toEqual({ encontrados: 2, removidos: 2, falhas: 0 });
     expect(r.usuarios.removidos).toEqual(["u1"]);
@@ -407,7 +399,6 @@ describe("interrompida depois do commit — a nova tentativa retoma", () => {
     expect(inventarioDaLapide).toHaveBeenCalledWith([{ id: "c-1" }, { id: "c-2" }]);
     const inventario = vi.mocked(desligarCanaisInventariados).mock.calls[0]![0];
     expect(inventario.canais.map((c) => c.wahaSessionName)).toEqual(["sessao-c-1", "sessao-c-2"]);
-    expect(passos).toContain("voz.desligar:voz-da-lapide");
     // O token da loja só existia em memória: a loja vai para o registro como falha.
     expect(r.nuvemshop).toBe("falhou");
     expect(r.arquivos).toEqual({ encontrados: 1, removidos: 1, falhas: 0 });

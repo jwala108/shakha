@@ -78,8 +78,6 @@ import {
 import { sincronizar } from "@/lib/cobranca/sincronizar";
 import { logger } from "@/lib/logger";
 import { NuvemshopApiClient } from "@/lib/nuvemshop/api-client";
-import { desligarSessaoDeVozNoTransporte } from "@/lib/voice/desparear";
-import { getWacallsClient } from "@/lib/wacalls/client";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 
 export type DesfechoExterno = "ok" | "falhou" | "nao_se_aplica";
@@ -89,7 +87,6 @@ export interface ResultadoDaExclusao {
   slug: string;
   contagens: Record<string, number>;
   canais: Array<{ id: string; provedor: string; desfecho: DesfechoExterno; motivo?: string }>;
-  voz: DesfechoExterno;
   nuvemshop: DesfechoExterno;
   arquivos: { encontrados: number; removidos: number; falhas: number };
   usuarios: { removidos: string[]; mantidos: Array<{ id: string; motivo: string }> };
@@ -171,22 +168,6 @@ const MENSAGEM_DE_PROVEDOR_INDISPONIVEL =
  */
 const MENSAGEM_DE_ASSINATURA_VIVA =
   "Esta empresa ainda tem assinatura ativa no provedor de cobrança. Cancele a assinatura antes de excluir: excluí-la agora deixaria o provedor cobrando sem ninguém aqui para cancelar.";
-
-/** Passo 3 — a voz é por organização, não por canal; o id veio do inventário. */
-async function desligarVoz(orgId: string, sessaoDeVoz: string | null): Promise<DesfechoExterno> {
-  const wacalls = getWacallsClient();
-  if (!wacalls || !sessaoDeVoz) return "nao_se_aplica";
-  try {
-    await desligarSessaoDeVozNoTransporte(wacalls, sessaoDeVoz);
-    return "ok";
-  } catch (err) {
-    logger.warn("[exclusao] falha ao desligar a voz", {
-      organization_id: orgId,
-      erro: mensagemDe(err),
-    });
-    return "falhou";
-  }
-}
 
 interface LojaInventariada {
   storeId: string;
@@ -491,7 +472,6 @@ async function concluirDepoisDoCommit(
 
     // 3. Depois do commit, o que fala com o mundo — só com o inventário.
     const canais = await desligarCanaisInventariados(depois.inventario);
-    const voz = await desligarVoz(entrada.orgId, depois.inventario.sessaoDeVoz);
     const nuvemshop = await desligarNuvemshop(entrada.orgId, depois.loja);
 
     // 4 e 5. Registrados.
@@ -506,7 +486,6 @@ async function concluirDepoisDoCommit(
       slug: depois.slug,
       contagens: depois.contagens,
       canais,
-      voz,
       nuvemshop,
       arquivos,
       usuarios,
@@ -529,7 +508,6 @@ async function concluirDepoisDoCommit(
         slug: saida.slug,
         retomada: depois.retomada,
         canais: saida.canais,
-        voz: saida.voz,
         nuvemshop: saida.nuvemshop,
         arquivos: saida.arquivos,
         usuarios_removidos: saida.usuarios.removidos.length,

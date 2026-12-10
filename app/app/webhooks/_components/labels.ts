@@ -136,23 +136,25 @@ export function acaoOferecida(tipo: ActionType, modulosLigados: readonly string[
 }
 
 /**
- * #4409 — o gatilho que só dispara com uma capacidade da organização ligada. A
- * ligação perdida nasce do worker de voz, e quem não usa telefonia (o padrão)
- * veria uma opção que nunca dispara. Mesmo desenho de `acaoOferecida`: o gatilho
+ * #4409 — o gatilho que só dispara com uma capacidade da organização ligada.
+ * A ligação perdida não tem mais fonte (chamada de voz foi removida). Mesmo desenho de `acaoOferecida`: o gatilho
  * JÁ gravado na regra (`atual`) continua na lista, porque o que está salvo não
  * some da tela.
  */
 const CAPACIDADE_DO_GATILHO: Partial<Record<TriggerEvent, CapacidadeDaOrganizacao>> = {
-  "voice_call.missed": "telefonia",
   // #4075 — o comentário só chega por uma conta social conectada.
   "instagram.comment": "rede_social",
 };
+
+/** Gatilhos cuja fonte foi removida do produto: só continuam na lista se a regra já os grava. */
+const GATILHOS_SEM_FONTE: readonly TriggerEvent[] = ["voice_call.missed"];
 
 export function gatilhoOferecido(
   ev: TriggerEvent,
   capacidadesLigadas: readonly string[] | undefined,
   atual?: string,
 ): boolean {
+  if (GATILHOS_SEM_FONTE.includes(ev)) return ev === atual;
   const capacidade = CAPACIDADE_DO_GATILHO[ev];
   return !capacidade || ev === atual || (capacidadesLigadas ?? []).includes(capacidade);
 }

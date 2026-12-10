@@ -66,9 +66,6 @@ export const MODELOS_DA_LEITURA: readonly ModeloDePorta[] = [
   "/api/v1/channel-sessions/[id]/disabled",
   "/api/v1/channel-sessions/[id]/groups",
   "/api/v1/channel-sessions/[id]/historico",
-  "/api/v1/voice/calls/history",
-  "/api/v1/voice/opt-in",
-  "/api/v1/voice/sessions/status",
 
   // messages e modulos (R3, tarefa 4). Quem autentica é a própria rota, por
   // `resolveAuthDual` (a organização sai da linha do token). Escopo `mcp:write`
