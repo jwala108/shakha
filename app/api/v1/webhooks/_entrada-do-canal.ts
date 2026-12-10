@@ -28,6 +28,7 @@ import {
   type InboundWebhookInput,
 } from "@/lib/channels/inbound";
 import { logger } from "@/lib/logger";
+import { acordarWorker } from "@/lib/worker/acordar";
 
 /** Segundos sugeridos ao provedor no `Retry-After` do 503. */
 const REENTREGA_EM_SEGUNDOS = 5;
@@ -50,6 +51,9 @@ function agendar(tarefa: () => Promise<void>): void {
         detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
       });
     }
+    // Em Vercel não há worker 24/7: a mensagem acabou de entrar na fila e pede uma
+    // janela do worker AGORA, em vez de esperar o próximo minuto do pg_cron. Nunca lança.
+    await acordarWorker();
   });
 }
 

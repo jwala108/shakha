@@ -52,11 +52,15 @@ APP_ORIGIN="http://app:3000"
 # `handoff-devolucao`, 5 em 5 minutos, pelo mesmo motivo: o piso do prazo é
 # 5 min e uma varredura por minuto seriam 60 varreduras/h em toda instalação
 # para um prazo que a maioria deixa em dezenas de minutos.
+# worker-tick: janela do worker para Vercel + Supabase. Na VPS o worker 24/7 já roda, e a janela
+# sai sozinha quando não há trabalho — agendá-la aqui só mantém a rota coberta pela cerca
+# cron-routes-scheduled.
 CRONS="
 * * * * *|240|api/v1/cron/prospecting
 * * * * *|25|api/v1/cron/agent-dispatcher
 * * * * *|25|api/v1/cron/followup-flow-worker
 * * * * *|45|api/v1/cron/event-log-drain
+* * * * *|25|api/v1/cron/worker-tick
 * * * * *|25|api/v1/cron/routing-worker
 */5 * * * *|25|api/v1/cron/recover-stuck-messages
 */5 * * * *|25|api/v1/cron/recover-stuck-calls
