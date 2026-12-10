@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
+import { intervaloEmMinutos } from "../helpers/agendador-pg-cron";
 import { GET } from "@/app/api/v1/cron/agenda-google-sync/route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
@@ -33,16 +34,12 @@ vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 // O segundo caso é a falha do catálogo: só o sucesso grava `catalog_checked_at`,
 // e sem recuo a rota tentaria de novo a cada tick.
 
-const ENTRYPOINT = readFileSync(path.join(process.cwd(), "docker/scheduler/entrypoint.sh"), "utf8");
 
-/** O passo em minutos do cron da sincronização, lido do crontab do scheduler. */
+/** O passo em minutos do cron da sincronização, lido da lista do pg_cron (migration 9682). */
 function passoDoCronDeSync(): number {
-  const linha = ENTRYPOINT.split("\n").find((l) => l.includes("|api/v1/cron/agenda-google-sync"));
-  const minuto = linha?.split("|")[0]?.trim().split(/\s+/)[0];
-  if (minuto === "*") return 1;
-  const passo = /^\*\/(\d+)$/.exec(minuto ?? "");
-  if (!passo?.[1]) throw new Error(`cadência ilegível: ${linha}`);
-  return Number(passo[1]);
+  const passo = intervaloEmMinutos("agenda-google-sync");
+  if (passo === null) throw new Error("agenda-google-sync não está agendada");
+  return passo;
 }
 
 const INICIO = Date.parse("2026-10-15T12:00:00.000Z");

@@ -6,10 +6,10 @@ single-server) **sem perder os dados**. A razão mais comum é a cota do plano g
 ([`custo-e-cota-do-supabase.md`](custo-e-cota-do-supabase.md), §0.4, saída 3).
 
 O que este runbook **não** é: instalação nova. Para instalação do zero, o caminho é um comando só,
-o `install-single-server.sh` ([`.agents/skills/deskcomm-instalar/references/supabase-local.md`](../../.agents/skills/deskcomm-instalar/references/supabase-local.md)).
+o `install-single-server.sh` (.agents/skills/deskcomm-instalar/references/supabase-local.md (removed) (removed)).
 **Não rode o `install-single-server.sh` numa instalação com dados**: ele termina sempre no
 `install.sh --yes`, que grava um dono novo e aplica o schema. Com o schema aplicado, o `restore.sh`
-recusa o backup, porque só restaura em banco vazio (`hostgator-setup-kit/restore.sh:69-93`: conta
+recusa o backup, porque só restaura em banco vazio (hostgator-setup-kit/restore.sh (removed): conta
 as tabelas de `public` e para se houver alguma).
 
 Não existe script que faça esta migração: os passos abaixo são feitos à mão, com as funções que o
@@ -75,7 +75,7 @@ ss -tlnp | grep -E ':(80|443|8000) '
   `bash hostgator-setup-kit/update.sh` para a instalação ficar numa versão publicada.
 - **Proxy:** `REVERSE_PROXY=cloudflared` não combina com o single-server (quem publica as APIs do
   Supabase é o Caddy). Com Traefik da hospedagem (`REVERSE_PROXY=traefik`), o passo 2 grava as
-  chaves a mais no `.env` do Supabase, como o `hostgator-setup-kit/install-single-server.sh`.
+  chaves a mais no `.env` do Supabase, como o hostgator-setup-kit/install-single-server.sh (removed).
 - **Porta 8000 ocupada:** escolha outra (por exemplo 8001) e use-a no passo 2.
 - **Janela de manutenção:** do passo 1.3 ao passo 5 o CRM fica **parado** (ninguém entra, o agente
   não responde). Avise a equipe. O tempo depende do tamanho do banco e dos anexos; não foi
@@ -135,7 +135,7 @@ ls -lt backups/ | head -5
 
 Anote o arquivo `backups/db-<data>.sql.gz` que acabou de sair (e o `waha-<data>.tgz` ao lado, com
 as sessões do WhatsApp). Como a instalação ainda **não** é single-server, este backup **não** leva
-os anexos (`hostgator-setup-kit/backup.sh:132-148`) — eles vêm no passo 1.5.
+os anexos (hostgator-setup-kit/backup.sh (removed)) — eles vêm no passo 1.5.
 
 ### 1.5. Baixe os anexos de cada bucket
 
@@ -157,7 +157,7 @@ seguir — o passo 6 tira o nome do bucket do primeiro nível de pasta.
 
 ## 2. Subir o Supabase local sem o install.sh
 
-Este passo repete, à mão, a parte do `hostgator-setup-kit/install-single-server.sh` que vem
+Este passo repete, à mão, a parte do hostgator-setup-kit/install-single-server.sh (removed) que vem
 **antes** do `install.sh --yes` (do `mkdir -p "$RUNTIME_DIR"` até o `dc_supabase up -d --wait`).
 Quando este runbook e o instalador discordarem, vale o instalador.
 
@@ -183,7 +183,7 @@ Os três valores precisam aparecer preenchidos. Depois, baixe e confira o instal
 Supabase **na mesma ref** que o kit fixa. Ele **gera** os segredos (`JWT_SECRET`, `ANON_KEY`,
 `SERVICE_ROLE_KEY`, `POSTGRES_PASSWORD`), então roda **uma vez só**: se `.runtime/supabase/.env` já
 existe (você está repetindo este passo), o bloco não o roda de novo — igual ao
-`hostgator-setup-kit/install-single-server.sh`. Rodar de novo gravaria segredos que não batem com o
+hostgator-setup-kit/install-single-server.sh (removed). Rodar de novo gravaria segredos que não batem com o
 banco já criado em `volumes/db/data` nem com o `.env` do CRM do passo 3.
 
 ```bash
@@ -260,7 +260,7 @@ dc_supabase exec -T db psql -U postgres -tAc "select count(*) from pg_tables whe
 ## 3. Trocar as chaves no `.env`
 
 O `.env` do CRM passa a apontar para o Supabase local. São as mesmas chaves que o instalador grava
-(`hostgator-setup-kit/install-single-server.sh`, bloco `set_env_var "$app_env" ...`), **menos**
+(hostgator-setup-kit/install-single-server.sh (removed), bloco `set_env_var "$app_env" ...`), **menos**
 `OWNER_EMAIL`/`OWNER_PASSWORD` — o dono já existe, ele vem no dump.
 
 ```bash
@@ -295,7 +295,7 @@ sessão, e o `update.sh` do passo 5 herdaria a URL da nuvem (o `load_env .env` d
 chaves que estão no arquivo). Abrir um terminal novo resolve o mesmo problema. O porquê de apagar:
 
 - `SUPABASE_DB_ADMIN_URL` com a string da nuvem vence a `SUPABASE_DB_URL` em todo backup, restore e
-  atualização (`url_do_schema` em `hostgator-setup-kit/_common.sh`). O `restore.sh` ainda recusaria
+  atualização (`url_do_schema` em hostgator-setup-kit/_common.sh (removed)). O `restore.sh` ainda recusaria
   (o banco da nuvem não está vazio), mas o `update.sh --force` do passo 5 reaplica o baseline por
   essa URL, ou seja, **no projeto da nuvem**.
 - `SUPABASE_DOCKER_NETWORK` e `SUPABASE_SSL_ROOT_CERT` são de outros arranjos (Supabase próprio em

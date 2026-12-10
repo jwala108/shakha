@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { beforeEach, describe, expect, it } from "vitest";
+import { nomesAgendados } from "../helpers/agendador-pg-cron";
 
 /**
  * A conexão caiu — e alguém precisa SABER.
@@ -311,12 +312,8 @@ describe("os elos que somem sem barulho", () => {
   it("o vigia está AGENDADO — rota sem cron nunca roda", () => {
     // O crontab mora no entrypoint da imagem do scheduler desde que ele deixou
     // de rodar `apk add` a cada start (docs/doctrine/packaging.md, invariante 1).
-    const compose = readFileSync("docker/scheduler/entrypoint.sh", "utf8");
-    // Com o fim ancorado: `channel-healthXX` CONTÉM `channel-health`, e a
-    // primeira versão deste caso passou verde com a rota apontando para o nada.
-    expect(compose, "o cron não foi agendado no scheduler").toMatch(
-      /cron\/channel-health\s/,
-    );
+    // Comparação por nome exato: `channel-healthXX` CONTÉM `channel-health`.
+    expect(nomesAgendados(), "o cron não foi agendado no pg_cron").toContain("channel-health");
   });
 
   it("a tela não monta o select de canais à mão", () => {

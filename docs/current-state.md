@@ -172,7 +172,7 @@ lugar nenhum. Enquanto isso, `CLAUDE.md` afirmava que "o caminho normal não con
 VPS" — verdade para o app, falso para o produto.
 
 Resolvido publicando `deskcomm-worker` e `deskcomm-scheduler` como imagens, com gate em
-`tests/unit/packaging-artefato-do-cliente.test.ts`. Lei em
+tests/unit/packaging-artefato-do-cliente.test.ts (removed). Lei em
 [`doctrine/packaging.md`](doctrine/packaging.md); decisões em
 [`adr/0001-packaging-e-distribuicao.md`](adr/0001-packaging-e-distribuicao.md).
 

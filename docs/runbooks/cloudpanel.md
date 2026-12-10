@@ -32,7 +32,7 @@ REVERSE_PROXY=traefik
 O nome da variável diz `traefik` porque foi o primeiro caso que apareceu
 (Hostinger, Coolify, Dokploy), mas o que ela liga não tem nada de específico:
 todo `docker compose` do kit passa pela função `dc()`
-(`hostgator-setup-kit/_common.sh`), e com essa linha ela **deixa de subir o
+(hostgator-setup-kit/_common.sh (removed)), e com essa linha ela **deixa de subir o
 Caddy** e publica o app numa rede Docker que o proxy de fora alcança. Um Nginx
 de host é um proxy de fora como qualquer outro.
 

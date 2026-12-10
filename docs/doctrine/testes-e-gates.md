@@ -184,7 +184,7 @@ e a publicação da `main` também. Duas regras que não se negociam:
 - **Imagem que o parque instala nunca se constrói na máquina nossa.** `build-and-push` e
   `promover-stable` ficam em `ubuntu-latest`; os jobs `*-sobe` só vão para a máquina em PR.
 
-Vigiado por `tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts`. Botão de emergência:
+Vigiado por tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts (removed). Botão de emergência:
 apagar a variável `EXECUTOR_PROPRIO` — os jobs novos voltam na hora para o GitHub. **A fila de merge
 (merge queue) do GitHub não está disponível** neste repositório (conta pessoal; medido em 18/09/2026:
 a regra é recusada com 422 e uma regra comum no mesmo formato é aceita) — a integração em lote da

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nomesAgendados } from "../helpers/agendador-pg-cron";
 
 /**
  * O cron que descobre o telefone por trás da identidade opaca.
@@ -229,8 +230,7 @@ describe("o encanamento", () => {
   it("está agendado — cron que ninguém chama é código morto", () => {
     // O crontab mora no entrypoint da imagem do scheduler desde que ele deixou
     // de rodar `apk add` a cada start (docs/doctrine/packaging.md, invariante 1).
-    const compose = readFileSync("docker/scheduler/entrypoint.sh", "utf8");
-    expect(compose).toMatch(/cron\/contact-phones/);
+    expect(nomesAgendados()).toContain("contact-phones");
   });
 
   it("a migration do carimbo existe, com apêndice e MANIFEST", () => {

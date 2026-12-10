@@ -657,7 +657,7 @@ A seção que os fragmentos de `.changes/` produziriam tem um teto em bytes — 
 meio, ou pior: a tela troca o histórico por *"este histórico pode não alcançar a sua versão"*.
 
 **Quem mede isso é `pnpm release:acervo-cabe`, e ele NÃO roda em `pull_request`.** Até 20/09/2026 a
-medição vivia dentro de `tests/unit/changelog-cabe-na-tela-da-vps.test.ts`, portanto no `verify` —
+medição vivia dentro de tests/unit/changelog-cabe-na-tela-da-vps.test.ts (removed), portanto no `verify` —
 status check obrigatório — e reprovava o PR de quem não podia consertá-lo: com 43 fragmentos
 acumulados, os PRs #1377 e #1363 ficaram vermelhos sem tocar `.changes/`, e a mensagem mandava o
 contribuidor enxugar fragmento de terceiro. Hoje o `ci.yml` cobra o acervo fora de `pull_request`,
@@ -1257,7 +1257,7 @@ para "a nossa guarda não enxerga, e eu conserto".
 
 Medido em 08/09/2026, no PR #628: **dois dos cinco bloqueadores que eu ia cobrar dele eram nossos.**
 As duas guardas de packaging (`canal-stable-move-em-bloco.test.ts:78` e
-`packaging-artefato-do-cliente.test.ts:226`) trazem a lista das nossas imagens **escrita à mão** e
+packaging-artefato-do-cliente.test.ts (removed)) trazem a lista das nossas imagens **escrita à mão** e
 fazem `toContain` sobre ela — uma quarta imagem é invisível por construção, e as duas passaram. Ele
 tinha atualizado todos os gates que sabem contar. O terceiro era uma regressão de tradução nascida
 no **commit de merge** dele, colateral de conflito num hunk vizinho: sem a atribuição, lê como

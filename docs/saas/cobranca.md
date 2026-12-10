@@ -162,7 +162,7 @@ A compra de teste pela tela foi provada contra a Stripe de verdade, em modo de t
 Asaas, ela foi provada contra a conta de testes do Asaas por programa e, pela tela, contra um
 simulador do Asaas; a compra **pela tela** contra a conta de testes de verdade ainda não foi
 feita. (Para quem audita: o teste de tela da Stripe passou em 08/10/2026, commit `f2a65a7ae`; o
-do Asaas é `scripts/smoke-asaas.ts` e `tests/e2e/cobranca-asaas.spec.ts`.)
+do Asaas é scripts/smoke-asaas.ts (removed) e tests/e2e/cobranca-asaas.spec.ts (removed).)
 
 ## A régua
 

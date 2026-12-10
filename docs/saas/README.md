@@ -95,7 +95,7 @@ planilha.
 
 **Atualizar e fazer backup:** seções "Atualizar" e "Backup" de [`coolify.md`](coolify.md). O
 backup não é agendado pelo instalador. Para agendar todo dia às 3h, rode `crontab -e` na VPS e
-acrescente a linha que o próprio `hostgator-setup-kit/backup.sh` sugere no cabeçalho:
+acrescente a linha que o próprio hostgator-setup-kit/backup.sh (removed) sugere no cabeçalho:
 
 ```
 0 3 * * * cd /root/deskcommcrm && bash hostgator-setup-kit/backup.sh

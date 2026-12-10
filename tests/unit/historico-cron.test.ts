@@ -139,7 +139,7 @@ describe("cron da importação do histórico (#999)", () => {
     expect((await r.json()).data).toMatchObject({ rodadas: 2 });
   });
 
-  it("a rodada recebe o prazo da chamada, e o curl do agendador espera mais que ele, com folga", async () => {
+  it("a rodada recebe o prazo da chamada", async () => {
     h.tabela = [linha("a")];
     const inicio = Date.now();
     await chamar();
@@ -148,11 +148,8 @@ describe("cron da importação do histórico (#999)", () => {
     expect(prazo!).toBeGreaterThan(inicio);
     expect(prazo!).toBeLessThanOrEqual(Date.now() + PRAZO_DA_CHAMADA_MS);
 
-    const entrypoint = readFileSync("docker/scheduler/entrypoint.sh", "utf8");
-    const job = entrypoint.match(/^[^#\n]*\|(\d+)\|api\/v1\/cron\/historico-import$/m);
-    expect(job).not.toBeNull();
-    // folga para as gravações no banco depois da última chamada ao canal
-    expect(Number(job![1]) * 1000).toBeGreaterThanOrEqual(PRAZO_DA_CHAMADA_MS + 15_000);
+    // O curl do agendador antigo precisava esperar mais que o prazo; o pg_net só
+    // dispara a chamada e o servidor termina o trabalho sozinho — nada a medir aqui.
   });
 
   it("sem tempo para uma chamada ao canal, não começa outra rodada nem trava a importação", async () => {

@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { nomesAgendados, rotasNoCodigo } from "../helpers/agendador-pg-cron";
 
 /**
  * TODA ROTA DE CRON EXISTE PARA SER CHAMADA POR ALGUÉM.
@@ -24,42 +26,23 @@ import { describe, expect, it } from "vitest";
  */
 
 const RAIZ = join(__dirname, "..", "..");
-const DIR_CRON = join(RAIZ, "app", "api", "v1", "cron");
-// O crontab saiu do `command:` inline do compose e virou o entrypoint da imagem
-// `deskcomm-scheduler` — o `apk add curl tzdata` a cada start amarrava a volta
-// do cron à internet da VPS. A cerca continua a mesma; só a fonte da verdade do
-// "o que roda" mudou de arquivo.
-const CRONTAB = join(RAIZ, "docker", "scheduler", "entrypoint.sh");
-
-/** As rotas que existem, lidas do disco — não de uma lista mantida à mão. */
-function rotasNoCodigo(): string[] {
-  return readdirSync(DIR_CRON, { withFileTypes: true })
-    .filter((e) => e.isDirectory())
-    .map((e) => e.name)
-    .sort();
-}
-
-/** As rotas que o `scheduler` chama, extraídas do crontab embutido no compose. */
-function rotasAgendadas(): string[] {
-  const sh = readFileSync(CRONTAB, "utf8");
-  const achadas = sh.matchAll(/api\/v1\/cron\/([a-z0-9-]+)/g);
-  return [...new Set([...achadas].map((m) => m[1]!))].sort();
-}
+const rotasAgendadas = nomesAgendados;
+const rotasNoCodigo_ = rotasNoCodigo;
 
 describe("rotas de cron × agendamento no self-host", () => {
   it("o apparato consegue enxergar as duas listas (controle positivo)", () => {
     // Sem isto, um `readdir` que devolvesse [] ou um regex que não casasse nada
     // fariam o teste principal passar por vacuidade — "zero rotas não agendadas"
     // seria verdade e não significaria nada.
-    expect(rotasNoCodigo().length).toBeGreaterThan(0);
+    expect(rotasNoCodigo_().length).toBeGreaterThan(0);
     expect(rotasAgendadas().length).toBeGreaterThan(0);
   });
 
-  it("toda rota de cron do código está agendada no scheduler", () => {
-    const naoAgendadas = rotasNoCodigo().filter((r) => !rotasAgendadas().includes(r));
+  it("toda rota de cron do código está agendada no pg_cron", () => {
+    const naoAgendadas = rotasNoCodigo_().filter((r) => !rotasAgendadas().includes(r));
     expect(
       naoAgendadas,
-      `Rota(s) de cron sem linha no crontab de docker/scheduler/entrypoint.sh: ` +
+      `Rota(s) de cron sem linha no lista da migration 9682 (pg_cron): ` +
         `${naoAgendadas.join(", ")}. Num self-host elas NUNCA rodam, e a feature não dá erro — ` +
         `só não acontece. Adicione a linha (ou apague a rota, se ela morreu).`,
     ).toEqual([]);
@@ -71,7 +54,7 @@ describe("rotas de cron × agendamento no self-host", () => {
     // para o STDERR e o `||` do entrypoint reporta a rota — ver
     // tests/shell/scheduler-entrypoint.test.sh (#1109): era o silêncio daqui
     // para baixo que escondia um cron quebrado.
-    const orfas = rotasAgendadas().filter((r) => !rotasNoCodigo().includes(r));
+    const orfas = rotasAgendadas().filter((r) => !rotasNoCodigo_().includes(r));
     expect(
       orfas,
       `Crontab agenda rota(s) que não existem mais: ${orfas.join(", ")}. ` +
@@ -99,7 +82,7 @@ describe("o segredo que um agendador externo manda", () => {
     // de falha silencioso dos outros casos deste arquivo.
     //
     // O caminho oficial deste produto é outro: o `crond` do serviço `scheduler`
-    // manda `Bearer $INTERNAL_SECRET` (docker/scheduler/entrypoint.sh), que a
+    // manda `Bearer $INTERNAL_SECRET` (a lista da migration 9682 (pg_cron)), que a
     // `autorizaCron` já aceita direto, sem passar por esta cópia.
     const fonte = readFileSync(join(RAIZ, "lib", "env.ts"), "utf8");
     expect(fonte).toContain("process.env.CRON_SECRET");

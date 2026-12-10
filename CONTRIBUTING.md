@@ -94,7 +94,7 @@ Ao finalizar um epic:
 6. CI deve passar antes de merge. Obrigatórios: `verify`, `invariants` (isolamento RLS),
    `build-and-size`, `e2e` e `imagens-ok`.
 
-   O `imagens-ok` (em `.github/workflows/publish-image.yml`) constrói as três imagens que o
+   O `imagens-ok` (em .github/workflows/publish-image.yml (removed)) constrói as três imagens que o
    self-hoster instala, roda em PR e **bloqueia** desde 2026-08-13.
 
    Verde no `e2e` **não** é "jornada provada": ele mesmo imprime, no resumo, quais specs não

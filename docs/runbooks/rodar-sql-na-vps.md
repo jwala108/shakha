@@ -35,7 +35,7 @@ Se o nome resolve e o health ainda diz `banco_inacessivel`, siga os passos abaix
   instalador clonou (`/root/deskcommcrm` no caminho padrão).
 - **A VPS instalada pelo kit não tem `psql`.** O kit não instala cliente de
   Postgres no host — quem aplica o schema é um contêiner efêmero (`pg_container`,
-  em `hostgator-setup-kit/_common.sh`). Por isso o comando responde
+  em hostgator-setup-kit/_common.sh (removed)). Por isso o comando responde
   `psql: command not found`.
 - **`$SUPABASE_DB_URL` não está no seu shell.** Ela existe no `.env` da
   instalação, e o shell do SSH não lê esse arquivo sozinho.
@@ -43,7 +43,7 @@ Se o nome resolve e o health ainda diz `banco_inacessivel`, siga os passos abaix
 ## Passo 1 — entre na pasta da instalação
 
 O critério abaixo é o mesmo que o `achar_projeto` do
-`hostgator-setup-kit/diagnostico.sh` usa quando a instalação não está num dos
+hostgator-setup-kit/diagnostico.sh (removed) usa quando a instalação não está num dos
 caminhos padrão:
 
 ```bash

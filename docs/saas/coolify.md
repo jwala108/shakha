@@ -58,7 +58,7 @@ tela não foi conferido nesta versão) e pule para o [Passo 3](#passo-3--criar-o
 **Alternativa: banco no Supabase Cloud (não medida com Coolify nesta versão).** Em vez do
 Passo 5, dá para rodar `TRAEFIK_NETWORK=coolify bash hostgator-setup-kit/install.sh` e
 responder com as chaves de um projeto do Supabase Cloud (o
-[README do kit](../../hostgator-setup-kit/README.md) ensina a pegá-las; use a conexão
+README do kit (removed) ensina a pegá-las; use a conexão
 **Session pooler**, nunca a Direct). Isso gasta menos memória na VPS e tira o banco de lá,
 mas depende de mais uma conta. Esse caminho **não foi medido com Coolify** nesta versão.
 
@@ -621,7 +621,7 @@ a leitura aberta (`644`), e quem os protegia era a pasta fechada.
 Levar a cópia para fora não foi medido nesta versão.
 
 **Restaurar:** o kit tem o `restore.sh`
-([`hostgator-setup-kit/restore.sh`](../../hostgator-setup-kit/restore.sh)), que só
+(hostgator-setup-kit/restore.sh (removed) (removed)), que só
 restaura num banco vazio. Restaurar não foi medido nesta versão.
 
 ## Problemas comuns

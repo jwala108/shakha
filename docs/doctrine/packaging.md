@@ -88,12 +88,12 @@ worker:
   `update.sh` jamais o reconstruiu. A feature-título do produto era a única peça que não
   recebia correção. Enquanto isso, `CLAUDE.md` afirmava *"o caminho normal não constrói nada
   na VPS"* — verdade para o app, falso para o produto.
-- **Verificação:** `tests/unit/packaging-artefato-do-cliente.test.ts` reprova serviço de
+- **Verificação:** tests/unit/packaging-artefato-do-cliente.test.ts (removed) reprova serviço de
   `docker-compose.prod.yml` com `build:` e sem `image:`.
 
 ### 2. Publicação é ato do CI, e carrega procedência
 
-Imagem nossa só existe se saiu de `.github/workflows/publish-image.yml`. Ela carrega os labels
+Imagem nossa só existe se saiu de .github/workflows/publish-image.yml (removed). Ela carrega os labels
 OCI — no mínimo `source`, `revision`, `version`, `licenses` — e é construída para `linux/amd64` e `linux/arm64`.
 
 - **Por quê:** duas razões distintas. **(a) Arquitetura:** um `docker build` local pode produzir
@@ -175,10 +175,10 @@ do updater antigo; o procedimento está no [runbook Oracle](../runbooks/oracle-a
   ela é verdadeira também num push de tag, então toda release movia `latest` junto e o canal
   oscilava entre os dois significados. O workflow prende `latest` a `ref_type == 'branch'`.
 - **Verificação:** duas, porque são dois caminhos distintos e o primeiro passou verde por
-  meses sem nenhum. `hostgator-setup-kit/test-validators.sh` roda o `install.sh` de verdade
+  meses sem nenhum. hostgator-setup-kit/test-validators.sh (removed) roda o `install.sh` de verdade
   contra um remoto local com tags conhecidas e cobra o `.env` pinado na maior delas (a ordem
   alfabética escolheria `v1.9.0` sobre `v1.10.0` — erro que só apareceria na décima release).
-  `tests/shell/update-guard.test.sh` prova que o `update.sh` grava as **quatro** imagens na
+  tests/shell/update-guard.test.sh (removed) prova que o `update.sh` grava as **quatro** imagens na
   mesma versão, no `.env`, sem duplicar chave.
 
 ### 4. Tag de versão é imutável; canal é móvel
@@ -219,7 +219,7 @@ Tag imutável → `missing`. Tag móvel → `always`.
   hostgator-setup-kit/update.sh`. Vale também para o `waha`: o compose declara `missing`, e o
   `pull` do `update.sh` aplica a mesma regra pela tag (`politica_de_pull_do_waha` — fixa
   `missing`, móvel `always`, feita na própria VPS `missing`), sem pedir edição do `.env`.
-- **Verificação:** `tests/shell/update-guard.test.sh` prova que instalação pinada grava
+- **Verificação:** tests/shell/update-guard.test.sh (removed) prova que instalação pinada grava
   `APP_PULL_POLICY=missing`.
 
 ### 6. Bump de versão não exige edição manual de `.env`
@@ -257,7 +257,7 @@ default que preserva o comportamento anterior**; se ela precisa existir, quem a 
   é `undefined` — ela só existe quando o processo nasce de um `npm`/`pnpm run`. Toda
   instalação do mundo reportava `0.1.0`. Um campo que responde com confiança o valor errado é
   pior que um campo ausente: ele desliga a pergunta.
-- **Verificação:** `tests/unit/packaging-artefato-do-cliente.test.ts` prova que a versão vem
+- **Verificação:** tests/unit/packaging-artefato-do-cliente.test.ts (removed) prova que a versão vem
   de `APP_VERSION` (injetada no build via `ARG`) e reprova o retorno ao `npm_package_version`.
   Medido no app real: com `APP_VERSION=9.9.9-teste` o endpoint responde `9.9.9-teste`; sem ela,
   `desconhecido` — nunca um número plausível.
@@ -302,7 +302,7 @@ mesma VPS **recusa** mexer, e diz por quê.
   primeiro foi "minha senha parou de funcionar" — no outro banco a conta é outra —, o que
   manda a investigação para o lado errado por horas. **Nome de projeto igual não é
   identidade: só a árvore é.**
-- **Verificação:** `tests/shell/dono-do-projeto.test.sh` (no `pnpm test:shell`) — cobre
+- **Verificação:** tests/shell/dono-do-projeto.test.sh (removed) (no `pnpm test:shell`) — cobre
   parque limpo, parque próprio, parque alheio, parque **misto** (o caso medido), pasta
   movida, o escape, e os **três** call sites — `agent.sh`, `update.sh` e `install.sh`.
 
@@ -323,11 +323,11 @@ mesma VPS **recusa** mexer, e diz por quê.
   `caddy` na primeira linha. Nas três, `docker compose … up -d` subia sobre o parque da
   produção com o `.env` da pasta nova.
 
-  Cobertura: `tests/shell/dono-do-projeto.test.sh` prende os três call sites e a ORDEM no
+  Cobertura: tests/shell/dono-do-projeto.test.sh (removed) prende os três call sites e a ORDEM no
   `install.sh` (o guarda antes da coleta de config — recusar depois de arrancar sete
   respostas é fazer a pessoa trabalhar para ouvir "não"). Sabotando só a chamada do
   `install.sh`: 2 falhas, ambas previstas. A integração "instalar de uma CÓPIA IRMÃ" em
-  `hostgator-setup-kit/test-validators.sh` roda o instalador inteiro contra um `docker`
+  hostgator-setup-kit/test-validators.sh (removed) roda o instalador inteiro contra um `docker`
   dublê — porque um teste só da regra fica verde enquanto o call site deixa de passar a
   árvore (medido: sabotando só a chamada, o caso de `decide_proxy` segue ✓ e apenas a
   integração reprova).
@@ -343,7 +343,7 @@ mesma VPS **recusa** mexer, e diz por quê.
   chama `<projeto do CRM>-supabase`, com rede privada própria. `install-single-server.sh`
   roda os dois guardas (CRM e Supabase, `recusar_supabase_de_outra_arvore`) antes de baixar
   ou subir qualquer coisa, e o `update.sh` roda o do Supabase. Coberto por
-  `tests/shell/single-server-operacao.test.sh`, que também resolve o override com
+  tests/shell/single-server-operacao.test.sh (removed), que também resolve o override com
   `docker compose config` (zero `container_name`, só a porta do gateway, em loopback).
 
 ---
@@ -468,7 +468,7 @@ do banco. É o passo que mais trava na estreia de uma imagem nova.
 > `stable`. A conferência do item 8 tinha passado, verde e honesta, cinco minutos
 > antes do ato que a invalidou. **Verificação que roda antes do passo que pode
 > quebrá-la é verificação de nada.** O gatilho foi removido (guarda em
-> `tests/unit/packaging-artefato-do-cliente.test.ts`), e a conferência foi para
+> tests/unit/packaging-artefato-do-cliente.test.ts (removed)), e a conferência foi para
 > depois — cinto e suspensório, porque o próximo jeito de republicar uma tag ainda
 > não foi inventado.
 
@@ -496,9 +496,9 @@ parque instalado** percorre, e é o único que a suíte de CI não exercita.
 | Camada | Artefato | Garante |
 |---|---|---|
 | CI (mecânico) | `imagens-ok` em `publish-image.yml` | imagem quebrada **reprova o merge** — é required check da `main`. Meça antes de confiar: `gh api repos/melgarafael/DeskcommCRM/branches/main/protection --jq '.required_status_checks.contexts'` |
-| CI (mecânico) | `tests/unit/packaging-artefato-do-cliente.test.ts` | serviço `build:`-only, pin upstream solto, `pull_policy` trocado e versão que mente reprovam |
-| CI (mecânico) | `tests/shell/update-guard.test.sh` | atualização que não pina as quatro imagens reprova |
-| CI (mecânico) | `hostgator-setup-kit/test-validators.sh` | instalação que nasce em tag móvel reprova |
+| CI (mecânico) | tests/unit/packaging-artefato-do-cliente.test.ts (removed) | serviço `build:`-only, pin upstream solto, `pull_policy` trocado e versão que mente reprovam |
+| CI (mecânico) | tests/shell/update-guard.test.sh (removed) | atualização que não pina as quatro imagens reprova |
+| CI (mecânico) | hostgator-setup-kit/test-validators.sh (removed) | instalação que nasce em tag móvel reprova |
 | Gate de sessão | item 15 do Definition of Done (`CLAUDE.md`) | nenhuma task de imagem/compose/kit fecha sem responder |
 | Revisão | bloco de packaging em `CONTRIBUTING.md` | contribuidor externo sabe a régua antes do PR |
 | Operação | `docs/runbooks/deploy.md` | o procedimento reflete a lei |
@@ -539,7 +539,7 @@ receber atualização —, nunca economia de plano.
 não fatal) abaixo desse valor, e não em 4.000.000, porque `MemTotal` é o que sobra depois do
 que o kernel reserva: uma VPS de 4 GiB reporta ~4.012.000 KB e uma de "4 GB" decimais reporta
 ~3.735.000 KB. Cortar em 4.000.000 acusaria justamente quem acabou de comprar o plano
-recomendado, na pior hora possível. Coberto por `hostgator-setup-kit/test-validators.sh`. O modo
+recomendado, na pior hora possível. Coberto por hostgator-setup-kit/test-validators.sh (removed). O modo
 single-server (`install-single-server.sh`) usa o MESMO piso, mas recusa abaixo dele (sobe o
 Supabase inteiro na VPS) e recomenda 8 GB; a igualdade dos dois números é vigiada por
-`tests/shell/single-server-installer.test.sh`.
+tests/shell/single-server-installer.test.sh (removed).

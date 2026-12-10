@@ -41,11 +41,11 @@ Migrar de namespace não é renomear um repositório: é invalidar o `APP_IMAGE`
 mudança que as consertaria — o clássico problema de atualizar o atualizador.
 
 **Custo medido de uma migração futura:** o namespace vive numa constante única
-(`IMG_NS` em `hostgator-setup-kit/_common.sh`), mais o default de cada serviço em
+(`IMG_NS` em hostgator-setup-kit/_common.sh (removed)), mais o default de cada serviço em
 `docker-compose.prod.yml`, mais `.env.hostgator.example` e os docs — **mais** o `.env` de cada
 instalação viva, que é a parte que nenhum commit alcança. A consistência interna é vigiada por
-`tests/unit/namespace-das-imagens.test.ts`; no CI, a âncora externa em
-`tests/unit/namespace-das-imagens-runtime-owner.test.ts` compara o dono de `IMG_NS` com
+tests/unit/namespace-das-imagens.test.ts (removed); no CI, a âncora externa em
+tests/unit/namespace-das-imagens-runtime-owner.test.ts (removed) compara o dono de `IMG_NS` com
 `GITHUB_REPOSITORY_OWNER`, valor do runner que não vem do checkout do PR. Desde 18/09/2026 o
 primeiro defere ao segundo: numa corrida **interna a um fork** ele não cobra o namespace
 (decisão do dono, opção (a) — um fork que publica as próprias imagens não é defeito nosso),
@@ -151,7 +151,7 @@ porque um diagnóstico errado que sobrevive vira premissa de decisões futuras.
 | "falta `LABEL` OCI, o package fica órfão" | premissa certa, consequência errada: o `metadata-action` injeta os labels no push, e a imagem publicada traz `image.source` correto. O package está vinculado ao repo |
 | "instalação exige 4 GB e 4–34 min de build" | o app não builda: `install.sh` faz `dc pull`. Os 4 GB são de operação. "4–34 min" não existe no repo |
 | "`update` usa `supabase db push` com a CLI do implementador" | zero invocações do CLI Supabase no kit; o schema é aplicado por psql efêmero dentro da VPS |
-| "`latest` + `always` troca versão num restart" | medido: `docker compose restart` preserva contêiner e image ID. O gatilho real é `up -d` — e o repo já documentava esse modo de falha em `_common.sh:294-299` |
+| "`latest` + `always` troca versão num restart" | medido: `docker compose restart` preserva contêiner e image ID. O gatilho real é `up -d` — e o repo já documentava esse modo de falha em _common.sh (removed) |
 
 **O que a consultoria não viu, e era o defeito mais caro:** o serviço `worker` não tinha
 `image:`, só `build:`. Era construído na VPS de todo cliente e **nunca atualizado** por
