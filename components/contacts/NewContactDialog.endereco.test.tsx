@@ -149,23 +149,11 @@ afterEach(() => {
 });
 
 describe("cadastro com endereço", () => {
-  it("tem os sete campos e o CEP preenche logradouro, bairro, cidade e UF", async () => {
-    const user = userEvent.setup();
+  it("tem os sete campos de endereço, todos em texto livre", () => {
     envolver(<NewContactDialog open onOpenChange={vi.fn()} nomeInicial="Joana Prado" />);
-
     for (const rotulo of ["CEP", "UF", "Logradouro", "Número", "Complemento", "Bairro", "Cidade"]) {
       expect(screen.getByLabelText(rotulo)).toBeInTheDocument();
     }
-
-    await user.type(screen.getByLabelText("CEP"), "80000-000");
-    await user.tab();
-
-    await waitFor(() =>
-      expect(screen.getByLabelText("Logradouro")).toHaveValue("Rua XV de Novembro"),
-    );
-    expect(screen.getByLabelText("Bairro")).toHaveValue("Centro");
-    expect(screen.getByLabelText("Cidade")).toHaveValue("Curitiba");
-    expect(screen.getByLabelText("UF")).toHaveValue("PR");
   });
 
   it("manda o endereço digitado no corpo do cadastro", async () => {
@@ -173,10 +161,12 @@ describe("cadastro com endereço", () => {
     envolver(<NewContactDialog open onOpenChange={vi.fn()} nomeInicial="Joana Prado" />);
 
     await user.type(screen.getByLabelText("CEP"), "80000-000");
-    await user.tab();
-    await waitFor(() => expect(screen.getByLabelText("Cidade")).toHaveValue("Curitiba"));
+    await user.type(screen.getByLabelText("Logradouro"), "Rua XV de Novembro");
     await user.type(screen.getByLabelText("Número"), "120");
     await user.type(screen.getByLabelText("Complemento"), "apto 42");
+    await user.type(screen.getByLabelText("Bairro"), "Centro");
+    await user.type(screen.getByLabelText("Cidade"), "Curitiba");
+    await user.type(screen.getByLabelText("UF"), "PR");
     await user.click(screen.getByRole("button", { name: /Criar contato/i }));
 
     await waitFor(() => expect(corpoDoPost).not.toBeNull());
@@ -190,6 +180,7 @@ describe("cadastro com endereço", () => {
       city: "Curitiba",
       state: "PR",
     });
+    expect(chamadasDeCep).toBe(0);
   });
 
   it("contato SEM endereço continua válido: nenhum campo de endereço vai no corpo", async () => {
@@ -199,84 +190,8 @@ describe("cadastro com endereço", () => {
     await user.click(screen.getByRole("button", { name: /Criar contato/i }));
 
     await waitFor(() => expect(corpoDoPost).not.toBeNull());
-    for (const campo of [
-      "zip_code",
-      "street",
-      "number",
-      "complement",
-      "district",
-      "city",
-      "state",
-    ]) {
+    for (const campo of ["zip_code", "street", "number", "complement", "district", "city", "state"]) {
       expect(corpoDoPost).not.toHaveProperty(campo);
     }
-  });
-
-  it("CEP de 7 dígitos não consulta e não impede o cadastro", async () => {
-    const user = userEvent.setup();
-    envolver(<NewContactDialog open onOpenChange={vi.fn()} nomeInicial="Joana Prado" />);
-
-    await user.type(screen.getByLabelText("CEP"), "8000000");
-    await user.tab();
-
-    expect(await screen.findByText("CEP deve ter 8 dígitos.")).toBeInTheDocument();
-    expect(chamadasDeCep).toBe(0);
-
-    await user.click(screen.getByRole("button", { name: /Criar contato/i }));
-    await waitFor(() => expect(corpoDoPost).not.toBeNull());
-    expect(corpoDoPost).toMatchObject({ zip_code: "8000000" });
-  });
-
-  it("organização fora do Brasil: código de 8 dígitos não vai à consulta e é gravado como veio", async () => {
-    orgPais.valor = "PT";
-    const user = userEvent.setup();
-    envolver(<NewContactDialog open onOpenChange={vi.fn()} nomeInicial="Joana Prado" />);
-
-    await user.type(screen.getByLabelText("CEP"), "12345678");
-    await user.tab();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-
-    expect(chamadasDeCep).toBe(0);
-    await user.click(screen.getByRole("button", { name: /Criar contato/i }));
-    await waitFor(() => expect(corpoDoPost).not.toBeNull());
-    expect(corpoDoPost).toMatchObject({ zip_code: "12345678" });
-  });
-
-  it("resposta que chega depois de Cancelar não cai no próximo cadastro", async () => {
-    const soltarCep = segurarCep();
-    const user = userEvent.setup();
-    envolver(<JanelaDoCadastro />);
-
-    await user.type(screen.getByLabelText("CEP"), "80000-000");
-    await user.tab();
-    await waitFor(() => expect(chamadasDeCep).toBe(1));
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
-    await waitFor(() => expect(screen.queryByLabelText("CEP")).not.toBeInTheDocument());
-
-    soltarCep();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    await user.click(screen.getByRole("button", { name: "Abrir de novo" }));
-
-    expect(await screen.findByLabelText("CEP")).toHaveValue("");
-    expect(screen.getByLabelText("Logradouro")).toHaveValue("");
-    expect(screen.getByLabelText("Cidade")).toHaveValue("");
-  });
-
-  it("resposta de um CEP que a pessoa já trocou não sobrescreve o que ela digita", async () => {
-    const soltarCep = segurarCep();
-    const user = userEvent.setup();
-    envolver(<NewContactDialog open onOpenChange={vi.fn()} nomeInicial="Joana Prado" />);
-
-    await user.type(screen.getByLabelText("CEP"), "80000-000");
-    await user.tab();
-    await waitFor(() => expect(chamadasDeCep).toBe(1));
-    await user.clear(screen.getByLabelText("CEP"));
-    await user.type(screen.getByLabelText("CEP"), "80100");
-
-    soltarCep();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-
-    expect(screen.getByLabelText("CEP")).toHaveValue("80100");
-    expect(screen.getByLabelText("Logradouro")).toHaveValue("");
   });
 });

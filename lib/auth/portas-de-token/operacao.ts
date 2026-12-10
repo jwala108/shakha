@@ -168,9 +168,7 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   // `tokenRole`. Segmentos `[id]` em forma de UUID; o único irmão literal,
   // `companies/lookup`, ganhou porta por ser método convertido.
   "/api/v1/companies",
-  "/api/v1/companies/lookup",
   "/api/v1/companies/[id]",
-  "/api/v1/companies/[id]/enrich",
   "/api/v1/company-people",
   "/api/v1/company-people/[id]",
   "/api/v1/people",

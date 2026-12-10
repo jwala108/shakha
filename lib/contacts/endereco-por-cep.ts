@@ -58,47 +58,6 @@ export function formatarCep(digitos: string): string {
   return `${limpos.slice(0, 5)}-${limpos.slice(5)}`;
 }
 
-/** O recorte da resposta da BrasilAPI que interessa ao contato. */
-export interface CepConsultado {
-  cep?: string | null;
-  street?: string | null;
-  district?: string | null;
-  city?: string | null;
-  state?: string | null;
-}
-
-/** Só os campos que a resposta REALMENTE trouxe — vazio não apaga o que existe. */
-export function enderecoDoCep(resposta: CepConsultado): Partial<EnderecoDoContato> {
-  const campos: Partial<EnderecoDoContato> = {};
-  const cep = normalizarCep(resposta.cep);
-  if (cep) campos.zip_code = formatarCep(cep);
-  const street = resposta.street?.trim();
-  if (street) campos.street = street;
-  const district = resposta.district?.trim();
-  if (district) campos.district = district;
-  const city = resposta.city?.trim();
-  if (city) campos.city = city;
-  const state = resposta.state?.trim().toUpperCase();
-  if (state) campos.state = state;
-  return campos;
-}
-
-/**
- * Aplica o que o CEP trouxe sobre o endereço já digitado.
- *
- * `number` e `complement` NUNCA vêm da BrasilAPI e por isso nunca são tocados:
- * o número é do imóvel, não do logradouro, e quem já digitou \"apto 42\" não pode
- * perdê-lo por ter corrigido o CEP. Os quatro campos que o CEP conhece são
- * sobrescritos só quando a resposta tem valor — CEP de cidade pequena que vem
- * sem bairro não apaga o bairro digitado à mão.
- */
-export function comEnderecoDoCep(
-  atual: EnderecoDoContato,
-  resposta: CepConsultado,
-): EnderecoDoContato {
-  return { ...atual, ...enderecoDoCep(resposta) };
-}
-
 /** `true` quando há QUALQUER campo preenchido — a ficha mostra a seção por isto. */
 export function temEndereco(endereco: Partial<EnderecoDoContato> | null | undefined): boolean {
   if (!endereco) return false;

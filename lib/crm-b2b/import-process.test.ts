@@ -6,7 +6,6 @@ import { parseImportFile } from "@/lib/planilha/ler-arquivo";
 
 import { processCompaniesPeopleImport } from "./import-process";
 
-vi.mock("@/lib/crm-b2b/enrich", () => ({ enrichCompanyFromBrasilApi: vi.fn() }));
 
 type Escrita = { tabela: string; operacao: string; dados: Record<string, unknown> };
 type RespostaDeEscrita = { data: null; error: { code: string; message: string } | null };

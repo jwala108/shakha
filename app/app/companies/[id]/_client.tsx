@@ -84,7 +84,6 @@ export function CompanyDetailClient({ id }: Props) {
     people: Array<Record<string, unknown>>;
     contacts: Array<Record<string, unknown>>;
   } | null>(null);
-  const [enriching, setEnriching] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [form, setForm] = useState<Formulario>(formularioVazio);
   const [saving, setSaving] = useState(false);
@@ -107,13 +106,6 @@ export function CompanyDetailClient({ id }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
-
-  async function enrich() {
-    setEnriching(true);
-    await fetch(`/api/v1/companies/${id}/enrich`, { method: "POST" });
-    setEnriching(false);
-    void load();
-  }
 
   function abrirEdicao() {
     if (!data) return;
@@ -241,9 +233,6 @@ export function CompanyDetailClient({ id }: Props) {
           <p className="font-mono text-sm text-muted-foreground">{(c.cnpj as string) || "—"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
-            {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
-          </Button>
           {podeEditar ? (
             <Button variant="outline" onClick={abrirEdicao}>
               {t("Editar empresa")}

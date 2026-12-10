@@ -63,7 +63,6 @@ export function CompaniesListClient() {
   // 2º passo do cadastro: a empresa já existe e o diálogo pede a primeira pessoa.
   const [criada, setCriada] = useState<{ id: string; nome: string } | null>(null);
   const [salvandoPessoa, setSalvandoPessoa] = useState(false);
-  const [consulting, setConsulting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Aviso que NÃO é erro: consulta ok, mas algo o usuário precisa ver. */
   const [aviso, setAviso] = useState<string | null>(null);
@@ -86,48 +85,6 @@ export function CompaniesListClient() {
     void load();
   }, [load]);
 
-  /**
-   * Consulta ANTES de criar (#1937): o CNPJ vai pra BrasilAPI, os dados públicos
-   * preenchem o formulário e quem cria revisa. Nada é gravado aqui — a rota de
-   * lookup só lê.
-   */
-  async function consultar() {
-    setConsulting(true);
-    setError(null);
-    setAviso(null);
-    const res = await fetch(`/api/v1/companies/lookup?cnpj=${encodeURIComponent(cnpj)}`);
-    const json = await res.json().catch(() => null);
-    setConsulting(false);
-    if (!res.ok) {
-      const dica = json?.error?.details?.dica;
-      setError(
-        [json?.error?.message ?? t("Não foi possível consultar o CNPJ."), dica]
-          .filter(Boolean)
-          .join(" "),
-      );
-      return;
-    }
-    const dados = json?.data ?? {};
-    const f = dados.fields ?? {};
-    setLegalName((f.legal_name as string) || legalName);
-    setTradeName((f.trade_name as string) || tradeName);
-    setStreet((f.street as string) || "");
-    setNumber((f.number as string) || "");
-    setComplement((f.complement as string) || "");
-    setDistrict((f.district as string) || "");
-    setCity((f.city as string) || "");
-    setState((f.state as string) || "");
-    setZipCode((f.zip_code as string) || "");
-    setEmail((f.email as string) || "");
-    setPhone((f.phone as string) || "");
-    if (dados.cnpj) setCnpj(dados.cnpj);
-    setAviso(
-      dados.already_registered
-        ? t("Já existe uma empresa com este CNPJ nesta organização. Revise antes de criar.")
-        : t("Dados públicos preenchidos. Revise antes de criar."),
-    );
-  }
-
   async function create() {
     setSaving(true);
     setError(null);
@@ -147,7 +104,6 @@ export function CompaniesListClient() {
         zip_code: zipCode || null,
         email: email || null,
         phone: phone || null,
-        enrich: true,
       }),
     });
     const json = await res.json();
@@ -330,14 +286,6 @@ export function CompaniesListClient() {
                   placeholder="00.000.000/0000-00"
                   maxLength={32}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void consultar()}
-                  disabled={consulting || !cnpj.trim()}
-                >
-                  {consulting ? t("Consultando…") : t("Consultar CNPJ")}
-                </Button>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">

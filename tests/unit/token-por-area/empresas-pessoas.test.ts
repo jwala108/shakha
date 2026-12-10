@@ -22,7 +22,6 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
-import { createBrasilApiClient } from "@/lib/brasil-api/client";
 import { audit } from "@/lib/audit";
 import { isPublicPath } from "@/lib/auth/public-paths";
 import { requireRole } from "@/lib/auth/require-role";
@@ -56,10 +55,6 @@ vi.mock("@/lib/mcp/auth", async () => {
   return { ...actual, validateBearerToken: vi.fn() };
 });
 // A BrasilAPI é a única rede desta área: o cliente é dublado, o mapeamento é real.
-vi.mock("@/lib/brasil-api/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/brasil-api/client")>();
-  return { ...actual, createBrasilApiClient: vi.fn() };
-});
 
 const { validateBearerToken } = await import("@/lib/mcp/auth");
 
@@ -405,32 +400,6 @@ const CASOS: readonly Caso[] = [
     audita: true,
   },
   {
-    carrega: () => import("@/app/api/v1/companies/lookup/route"),
-    metodo: "GET",
-    caminho: `/api/v1/companies/lookup?cnpj=${CNPJ}`,
-    linhas: LINHAS,
-    papel: "manager",
-    escopo: "mcp:read",
-    recurso: "companies",
-    teto: "companies_lookup",
-    status: 200,
-    // A consulta é só leitura: o token de B recebe 200, sem o registro de A.
-    statusParaB: 200,
-  },
-  {
-    carrega: () => import("@/app/api/v1/companies/[id]/enrich/route"),
-    metodo: "POST",
-    caminho: `/api/v1/companies/${EMPRESA_A}/enrich`,
-    params: { id: EMPRESA_A },
-    linhas: LINHAS,
-    papel: "manager",
-    escopo: "mcp:write",
-    recurso: "companies",
-    teto: "companies_enrich",
-    status: 200,
-    audita: true,
-  },
-  {
     carrega: () => import("@/app/api/v1/company-people/route"),
     metodo: "POST",
     caminho: "/api/v1/company-people",
@@ -675,9 +644,6 @@ beforeEach(() => {
   });
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
   vi.mocked(audit).mockResolvedValue(undefined);
-  vi.mocked(createBrasilApiClient).mockReturnValue({
-    lookupCnpj: async () => RESPOSTA_BRASILAPI,
-  } as never);
 });
 
 // ─── Os sete testes de cada método ──────────────────────────────────────────
@@ -884,18 +850,6 @@ describe("o ramo do token em empresas, pessoas e números", () => {
     expect(cadeiasDeEscrita(falso.cadeias)).toEqual([]);
     expect(audit).not.toHaveBeenCalled();
   });
-
-  it("GET /api/v1/companies/lookup: o token de B não vê a empresa de A (already_registered)", async () => {
-    const c = CASOS.find((x) => x.metodo === "GET" && x.caminho.startsWith("/api/v1/companies/lookup"));
-    if (!c) throw new Error("caso ausente");
-    const { res: resB, texto: textoB } = await comoToken(c, { org: ORG_B });
-    expect(resB.status, textoB).toBe(200);
-    expect(json<{ data: { already_registered: boolean } }>(textoB).data.already_registered).toBe(false);
-
-    const { res: resA, texto: textoA } = await comoToken(c);
-    expect(resA.status, textoA).toBe(200);
-    expect(json<{ data: { already_registered: boolean } }>(textoA).data.already_registered).toBe(true);
-  });
 });
 
 // ─── A borda das portas em PUBLIC_PATHS ─────────────────────────────────────
@@ -903,9 +857,7 @@ describe("o ramo do token em empresas, pessoas e números", () => {
 describe("PUBLIC_PATHS — as portas de empresas, pessoas e números", () => {
   it.each([
     "/api/v1/companies",
-    "/api/v1/companies/lookup",
     `/api/v1/companies/${EMPRESA_A}`,
-    `/api/v1/companies/${EMPRESA_A}/enrich`,
     "/api/v1/company-people",
     `/api/v1/company-people/${VINCULO_A}`,
     "/api/v1/people",
@@ -919,8 +871,8 @@ describe("PUBLIC_PATHS — as portas de empresas, pessoas e números", () => {
   it.each([
     "/api/v1/companies/abc",
     `/api/v1/companies/${EMPRESA_A}/x`,
-    `/api/v1/companies/${EMPRESA_A}/enrich/x`,
-    "/api/v1/companies/lookup/x",
+    `/api/v1/companies/${EMPRESA_A}/enrich`,
+    "/api/v1/companies/lookup",
     "/api/v1/company-people/abc",
     `/api/v1/company-people/${VINCULO_A}/x`,
     `/api/v1/people/${PESSOA_A}/x`,
