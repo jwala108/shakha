@@ -63,7 +63,8 @@ import {
   montarUserDataDaMeta,
   normalizarEscolhidos,
 } from "@/lib/conversoes/identificadores-do-envio";
-import { VERSAO_PADRAO_DA_GRAPH } from "@/lib/graph-version";
+import { DEFAULT_APP_NAME } from "@/lib/branding";
+import { VERSAO_DA_GRAPH_DE_ANUNCIO } from "@/lib/graph-version";
 import { logger } from "@/lib/logger";
 
 import { baseDaGraphDeAnuncio } from "./graph-base";
@@ -82,7 +83,21 @@ import type {
  * (`lib/graph-version.ts`) em vez de copiá-lo: o eixo de anúncio usa a MESMA
  * versão do transporte de mensagens, mas não a variável dele.
  */
-const VERSAO_DA_API = VERSAO_PADRAO_DA_GRAPH;
+const VERSAO_DA_API = VERSAO_DA_GRAPH_DE_ANUNCIO;
+
+/**
+ * `custom_data.lead_event_source` of a Conversions API for CRM event: the name
+ * of the CRM that reports the lead stage. Meta only uses it as a label.
+ */
+export const ORIGEM_DO_EVENTO_DE_CRM = DEFAULT_APP_NAME;
+
+/**
+ * Is this the Meta Instant Form (Lead Ads) path? Only without a click ID: a
+ * person who later clicked a Click-to-WhatsApp ad is reported by the click.
+ */
+function ehLeadDeFormulario(conversao: ConversaoOffline): boolean {
+  return conversao.cliqueDeOrigem.trim() === "" && Boolean(conversao.leadIdDaMeta?.trim());
+}
 
 /** O teto da plataforma. Evento mais velho que isto é recusado. */
 const IDADE_MAXIMA_MS = 7 * 24 * 60 * 60 * 1000;
@@ -177,10 +192,17 @@ export function montarUserData(
   // etapa os pede. O ramo com clique os zera explícito porque `dadosDoContato`
   // também carrega os cookies do metadado — nenhum pode reaparecer num evento
   // de WhatsApp por engano.
+  // ─── Meta Instant Form: `lead_id` (Conversions API for CRM) ───────────────
+  //
+  // Meta's highest-priority match key for a form lead. Sent as received, not
+  // hashed. The form also collected the email, so the default list adds `em`
+  // for this path only; a stage that chose its own list keeps its choice.
+  const formulario = ehLeadDeFormulario(conversao);
+  if (formulario) userData.lead_id = conversao.leadIdDaMeta!.trim();
   const escolhidos = normalizarEscolhidos(
     conversao.identificadores,
     IDENTIFICADORES_DA_META,
-    ["ph", "fbc", "fbp"],
+    formulario ? ["ph", "em", "fbc", "fbp"] : ["ph", "fbc", "fbp"],
   );
   Object.assign(
     userData,
@@ -258,7 +280,7 @@ async function enviar(
   // e ele descreve exatamente este caso.
   const identidadeDoNavegador = conversao.identidadeDoNavegador ?? null;
   const temIdentidadeDaMeta = Boolean(identidadeDoNavegador?.fbc || identidadeDoNavegador?.fbp);
-  if (!comClique && !temIdentidadeDaMeta && !conversao.telefone) {
+  if (!comClique && !temIdentidadeDaMeta && !conversao.telefone && !ehLeadDeFormulario(conversao)) {
     return {
       tipo: "permanente",
       detalhe:
@@ -274,6 +296,12 @@ async function enviar(
   if (ehCompra && conversao.valorCentavos !== null) {
     customData.value = conversao.valorCentavos / 100;
     customData.currency = conversao.moeda.toUpperCase();
+  }
+  // Conversions API for CRM: both markers are required with `lead_id`, and
+  // `action_source` stays `system_generated` (the no-click branch below).
+  if (ehLeadDeFormulario(conversao)) {
+    customData.event_source = "crm";
+    customData.lead_event_source = ORIGEM_DO_EVENTO_DE_CRM;
   }
 
   const corpo: Record<string, unknown> = {

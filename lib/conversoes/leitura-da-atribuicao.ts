@@ -41,6 +41,12 @@ export interface AtribuicaoParaEnvio {
    */
   identidadeDoNavegador?: { fbc: string | null; fbp: string | null };
   /**
+   * The Meta lead ID (`leadgen_id`) when the person came from a Meta Instant
+   * Form. Read from the deal first (the card always keeps it), then from the
+   * contact. See `leadgenIdDaMeta`.
+   */
+  leadIdDaMeta?: string;
+  /**
    * Os dados do contato que os identificadores escolhidos pela etapa podem
    * usar (#5391). Contato restringido (anonimizado, bloqueado, pessoal ou que recusou
    * marketing) leva SÓ o telefone: o que já saía continua saindo, e o dado novo
@@ -67,13 +73,30 @@ export type LeituraDeAtribuicao =
     };
 
 /** Purchase conserva o contrato Meta, mas não atribui uma recompra Google ao primeiro toque do contato. */
+/**
+ * The Meta lead ID that the Lead Ads entry stamped on a deal or contact
+ * (`source_metadata.meta_lead_ads.leadgen_id`, see `lib/leads/lead-ads/entrada.ts`).
+ * Returned exactly as stored, digits only; anything else is ignored, because
+ * Meta rejects the event when `lead_id` is not a valid lead ID.
+ */
+export function leadgenIdDaMeta(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const bloco = (metadata as Record<string, unknown>).meta_lead_ads;
+  if (!bloco || typeof bloco !== "object" || Array.isArray(bloco)) return null;
+  const bruto = (bloco as Record<string, unknown>).leadgen_id;
+  const texto = typeof bruto === "number" ? String(bruto) : typeof bruto === "string" ? bruto.trim() : "";
+  return /^\d{6,20}$/.test(texto) ? texto : null;
+}
+
 export async function lerAtribuicaoDaVenda(
   admin: SupabaseClient,
   organizationId: string,
   contactId: string | null,
   negocio: { source_metadata?: unknown },
 ): Promise<LeituraDeAtribuicao> {
-  return lerAtribuicao(admin, organizationId, contactId, negocio, true);
+  return lerAtribuicao(admin, organizationId, contactId, negocio, true, {
+    leadgenIdDoNegocio: leadgenIdDaMeta(negocio.source_metadata),
+  });
 }
 
 /**
@@ -89,6 +112,7 @@ export async function lerAtribuicao(
   contactId: string | null,
   negocioDaEtapaGoogle?: { source_metadata?: unknown },
   venda = false,
+  opcoes: { leadgenIdDoNegocio?: string | null } = {},
 ): Promise<LeituraDeAtribuicao> {
   if (!contactId) return { temAtribuicao: false, motivo: "sem_contato" };
 
@@ -234,7 +258,29 @@ export async function lerAtribuicao(
   // Sem o clique não há atribuição utilizável: é ele que liga a venda ao anúncio.
   // Ter `ad_platform` sem `ad_source_id` acontece quando o payload trouxe o
   // referral sem o identificador — a 0164 grava os dois como vieram.
-  if (!clique) return { temAtribuicao: false, motivo: "sem_atribuicao" };
+  // ─── Meta Instant Form (Lead Ads) ───────────────────────────────────────
+  //
+  // A form lead has no click ID and no browser cookie: its identity is Meta's
+  // own lead ID. Before this branch existed the reader answered
+  // `sem_atribuicao` and NO event ever left for a form lead. The deal's copy
+  // wins: an existing contact found by phone keeps its old metadata, but the
+  // card created from the form always carries the `leadgen_id`.
+  if (!clique) {
+    const leadgen = opcoes.leadgenIdDoNegocio ?? leadgenIdDaMeta(meta);
+    if (leadgen) {
+      return {
+        temAtribuicao: true,
+        atribuicao: {
+          plataforma: "meta_ads",
+          cliqueDeOrigem: "",
+          telefone,
+          dadosDoContato,
+          leadIdDaMeta: leadgen,
+        },
+      };
+    }
+    return { temAtribuicao: false, motivo: "sem_atribuicao" };
+  }
 
   // Plataforma que não está no vocabulário significa dado gravado por uma versão
   // futura (ou corrompido). Recusar explicitamente é melhor que assumir a Meta e

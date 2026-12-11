@@ -54,6 +54,7 @@ import type {
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   lerAtribuicao,
+  leadgenIdDaMeta,
   lerAtribuicaoDaVenda,
   haOutraContaGoogle,
   motivoDeContaDaEtapaGoogle,
@@ -187,6 +188,8 @@ export async function processarConversao(
             row.organization_id,
             lead.contact_id,
             etapaGoogle ? lead : undefined,
+            false,
+            { leadgenIdDoNegocio: leadgenIdDaMeta(lead.source_metadata) },
           );
   const origemGoogleAlterada =
     registro?.platform === "google_ads" &&
@@ -215,6 +218,7 @@ export async function processarConversao(
     cliqueDeOrigem,
     telefone,
     identidadeDoNavegador,
+    leadIdDaMeta,
     dadosDoContato,
     identificadoresGoogle,
     contaGoogleDoClique,
@@ -657,6 +661,7 @@ export async function processarConversao(
     ),
     cliqueDeOrigem,
     identidadeDoNavegador,
+    leadIdDaMeta,
     dadosDoContato,
     identificadoresGoogle,
     identificadores: qualificacao?.identificadores,

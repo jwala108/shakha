@@ -101,6 +101,15 @@ export interface ConversaoOffline {
    * `user_data`.
    */
   identidadeDoNavegador?: { fbc: string | null; fbp: string | null };
+  /**
+   * The Meta lead ID (`leadgen_id`, 15 to 17 digits) of a lead that came from a
+   * Meta Instant Form (Lead Ads). Only set with `cliqueDeOrigem` empty. When
+   * present, the Meta transport sends the event in the "Conversions API for
+   * CRM" format: `user_data.lead_id`, `action_source: system_generated` and
+   * `custom_data.event_source: crm`. Kept as a string: 17 digits do not fit in
+   * a JavaScript number without losing precision.
+   */
+  leadIdDaMeta?: string | null;
   identificadoresGoogle?: IdentificadoresGoogle;
   /** E.164 sem `+`, ainda EM CLARO: o hash é responsabilidade do transporte. */
   telefone: string | null;
