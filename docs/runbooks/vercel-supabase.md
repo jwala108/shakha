@@ -21,7 +21,7 @@ This app needs only two platforms: Vercel for the web app and the worker, Supaba
 | `DB_POOL_MAX` | `2` or `3` |
 | `INTERNAL_SECRET` | random 32+ chars |
 | `INTERNAL_CRON_SECRET` and `CRON_SECRET` | the **same** random value |
-| `AI_CRED_AES_KEY`, `CPF_ENCRYPTION_KEY`, `WAHA_BYO_ENCRYPTION_KEY` | random keys (still required by `lib/env.ts` in production) |
+| `AI_CRED_AES_KEY`, `CPF_ENCRYPTION_KEY` | random keys (required by `lib/env.ts` in production). WAHA_* are no longer needed |
 | `WAHA_WEBHOOK_BASE_URL` | your app URL (still required by `lib/env.ts` in production) |
 | `NEXT_PUBLIC_APP_URL` | your production URL |
 | `SENTRY_DSN` | optional |

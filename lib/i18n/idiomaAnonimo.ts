@@ -20,7 +20,7 @@ import { normalizarIdioma, parseAcceptLanguage, type Idioma } from "@/lib/i18n/i
 export async function idiomaDoVisitante(
   localeBruto: string | null | undefined,
 ): Promise<Idioma> {
-  if (localeBruto) return normalizarIdioma(localeBruto);
-  const hdrs = await headers();
-  return normalizarIdioma(parseAcceptLanguage(hdrs.get("accept-language")));
+  // English-only product: visitors always get English.
+  void localeBruto; void headers; void normalizarIdioma; void parseAcceptLanguage;
+  return "en";
 }

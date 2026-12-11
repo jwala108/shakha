@@ -34,7 +34,7 @@ import {
   type ExigenciaDeMfa,
   type PapelMinimoDeMfa,
 } from "@/lib/auth/politica-mfa";
-import { normalizarIdioma } from "@/lib/i18n/idiomas";
+import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
 import { STATUS_OPERANTE, ehOperante } from "@/lib/organizacao/operante";
 import type { AuthUser, Role, UserOrgMembership, ActiveOrg } from "./types";
 
@@ -577,9 +577,10 @@ export const loadAuthUser = cache(async (): Promise<AuthUser | null> => {
   // própria, e quem não pertence a organização nenhuma, não têm o que resolver.
   // Ler assim mesmo faria toda tela do produto tocar o cookie para descartar o
   // valor em seguida.
-  const idioma = normalizarIdioma(
-    locale ?? support?.locale ?? (await localeDaOrgAtiva(memberships)),
-  );
+  // This product ships English-only: the UI language no longer depends on the person or the
+  // organization. The dictionary (`lib/i18n/traducoes/en.json`) translates the Portuguese source text.
+  void locale; void support; void localeDaOrgAtiva; void normalizarIdioma;
+  const idioma: Idioma = "en";
   const timezone = (user.user_metadata?.timezone as string | undefined) ?? null;
 
   return {
