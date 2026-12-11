@@ -259,12 +259,6 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
       "`X-Client-Info` enviado ao Supabase — identifica o cliente nos logs e na telemetria DELES. Não é texto de interface e nunca chega ao usuário",
     marcas: ["deskcomm-crm"],
   },
-  "lib/wacalls/events-bridge.ts": {
-    categoria: "PROTOCOLO",
-    motivo:
-      "X-Client-Id enviado ao processo WaCalls (spec 18) — identifica o worker como o operador dono da conexão SSE nos logs e na lógica de exclusividade de chamada dele. Não é texto de interface e nunca chega ao usuário",
-    marcas: ["deskcomm-worker"],
-  },
   "lib/nuvemshop/config.ts": {
     categoria: "PROTOCOLO",
     motivo:
@@ -905,12 +899,6 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "link de mapa que `lib/messaging/localizacao.ts` monta com as coordenadas do pino que o CLIENTE mandou pelo WhatsApp: é o que o atendente toca para ver o endereço de entrega e o que o agente lê. O código não chama o host; o celular abre o app de mapas. Trocar pelo domínio do revendedor não abriria mapa nenhum.",
   },
-  // ── empresas e pessoas (metade B2B do #1621): consulta de CNPJ ──
-  "brasilapi.com.br": {
-    categoria: "FORNECEDOR",
-    motivo:
-      "endpoint público da BrasilAPI (`lib/brasil-api/client.ts`) que devolve os dados cadastrais de um CNPJ. É o destino do request, só chamado com o módulo de empresas ligado e só para o CNPJ que alguém da organização cadastrou ou importou; trocar pelo domínio do revendedor faria a consulta não chegar a lugar nenhum.",
-  },
   // ── geocodificação reversa do pino (0504): destino de chamada ──
   "maps.googleapis.com": {
     categoria: "FORNECEDOR",
@@ -950,12 +938,6 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "servidor de blocos do OpenStreetMap que o NAVEGADOR baixa para desenhar o mapa da busca da Prospecção (`app/app/prospecting/_mapa-da-busca.tsx`). Só quando a pessoa liga a busca por raio; o servidor não chama.",
-  },
-  // ── identificador de fio: NÃO é destino de chamada nem texto de tela ──────
-  "s.whatsapp.net": {
-    categoria: "PROTOCOLO",
-    motivo:
-      "sufixo do JID do WhatsApp. Aparece em `lib/waha/resolve-contact-whatsapp-id.ts` desde antes desta régua existir, num `endsWith` que distingue `@lid`, `@c.us` e `@s.whatsapp.net` — é o protocolo do WhatsApp falando, não endereço que o produto chama nem palavra de interface. Trocar pela marca do revendedor faz o CRM deixar de reconhecer o identificador que o próprio WhatsApp manda.",
   },
   // ── destino de chamada: o código fala com eles, sempre foi assim ──────────
   "api.openai.com": {
@@ -1076,26 +1058,6 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "endpoint da API da Stripe (`lib/cobranca/provedores/stripe.ts`): é por onde o DONO da instalação cobra as empresas dele, com a chave da conta Stripe DELE. É o destino do request; trocar pelo domínio do revendedor faria a cobrança não chegar a lugar nenhum.",
-  },
-  "api.asaas.com": {
-    categoria: "FORNECEDOR",
-    motivo:
-      "endpoint de PRODUÇÃO da API do Asaas (`lib/cobranca/provedores/asaas.ts`): Pix e boleto recorrentes com que o DONO da instalação cobra as empresas dele, com a chave da conta Asaas DELE. Destino do request, não marca.",
-  },
-  "api-sandbox.asaas.com": {
-    categoria: "FORNECEDOR",
-    motivo:
-      "endpoint do SANDBOX do Asaas (`lib/cobranca/provedores/asaas.ts`): a chave `$aact_hmlg_` do dono só funciona aqui, e é com ela que ele testa antes de publicar.",
-  },
-  "cobrancas.api.efipay.com.br": {
-    categoria: "FORNECEDOR",
-    motivo:
-      "endpoint de PRODUÇÃO da API de cobranças do Efi Bank (`lib/cobranca/provedores/efi.ts`): Pix e boleto recorrentes com que o DONO da instalação cobra as empresas dele, com a credencial Efi DELE. Destino do request, não marca.",
-  },
-  "cobrancas-h.api.efipay.com.br": {
-    categoria: "FORNECEDOR",
-    motivo:
-      "endpoint de HOMOLOGAÇÃO da API de cobranças do Efi Bank (`lib/cobranca/provedores/efi.ts`): o par de credenciais de teste do dono só funciona aqui, e é com ele que ele testa antes de publicar.",
   },
   "www.tiendanube.com": {
     categoria: "FORNECEDOR",
@@ -1558,13 +1520,6 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "partners.tiendanube.com",
       "platform.deepseek.com",
       "platform.openai.com",
-      // Decisão escrita, que é o que esta lista cobra: `s.whatsapp.net` é o
-      // sufixo do JID do WhatsApp, lido em `lib/waha/resolve-contact-whatsapp-id.ts`
-      // desde antes desta régua. Não é destino de chamada (o código fala com o
-      // WAHA, não com esse host) nem texto de tela — é o identificador que o
-      // protocolo manda. Entrou aqui porque a régua nova do #914 passou a
-      // enxergá-lo, e não porque o produto ganhou host novo.
-      "s.whatsapp.net",
       // Decisão escrita (spec 24, auditoria de site): assinatura de construtor
       // (Google Sites) — nunca chamada, nunca exibida.
       "sites.google.com",

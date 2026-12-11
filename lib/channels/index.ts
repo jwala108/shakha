@@ -1,12 +1,11 @@
 /**
- * A porta de entrada do seam. Feature nenhuma importa `lib/waha/*` direto —
+ * A porta de entrada do seam. Feature nenhuma importa o transporte direto —
  * pede o adapter do provider da conversa e o descritor de capabilities.
  */
 import { datafyAdapter } from "./adapters/datafy";
 import { metaCloudAdapter } from "./adapters/meta-cloud";
 import { telegramAdapter } from "./adapters/telegram";
 import { webchatAdapter } from "./adapters/webchat";
-import { wahaAdapter } from "./adapters/waha";
 import { socialAdapter } from "./social/adapter";
 import { zernioAdapter } from "./adapters/zernio";
 import type { ChannelAdapter, ChannelProvider, ProviderDeMensagem } from "./types";
@@ -16,7 +15,7 @@ import type { ChannelAdapter, ChannelProvider, ProviderDeMensagem } from "./type
  * destinatário nem envia envelope — ver `ProviderDeMensagem` em `./types`.
  */
 const ADAPTERS: Record<ProviderDeMensagem, ChannelAdapter | null> = {
-  waha: wahaAdapter,
+  waha: null, // WAHA was removed; legacy rows fail closed
   meta_cloud: metaCloudAdapter,
   zernio: zernioAdapter,
   zernio_social: socialAdapter,

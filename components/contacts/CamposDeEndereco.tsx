@@ -1,12 +1,8 @@
 "use client";
-import { useRef } from "react";
-
 import { useT } from "@/hooks/i18n/useT";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { usePreenchimentoPorCep } from "@/hooks/contacts/usePreenchimentoPorCep";
 import {
-  enderecoDoCep,
   type CampoDoEndereco,
   type EnderecoDoContato,
 } from "@/lib/contacts/endereco-por-cep";
@@ -22,82 +18,17 @@ interface Props {
   valores: EnderecoDoContato;
   /** Grava um campo no formulário dono — RHF na ficha, estado local no cadastro. */
   onCampo: (campo: CampoDoEndereco, valor: string) => void;
-  /**
-   * A consulta de CEP é coisa do Brasil: a BrasilAPI não conhece código postal
-   * de outro país, e o aviso de 8 dígitos seria falso. `false` deixa o campo como
-   * texto livre.
-   */
-  consultarCep: boolean;
   disabled?: boolean;
 }
 
-/**
- * Os sete campos do endereço da pessoa física, com o CEP preenchendo o resto
- * (#3494, fatia 2).
- *
- * ─── Por que um componente, e não o bloco copiado ──────────────────────────
- *
- * A ficha ganhou estes campos no #3670 e o cadastro não tinha nenhum: duas
- * listas iguais seriam duas telas para corrigir a cada campo novo. O componente
- * é dono do comportamento (CEP → logradouro/bairro/cidade/UF) e recebe os
- * valores por prop, então cada formulário continua com a sua fonte de verdade.
- *
- * ─── O que o CEP NÃO toca ──────────────────────────────────────────────────
- *
- * `number` e `complement` nunca vêm da BrasilAPI: número é do imóvel e o
- * complemento é de quem entrega. A regra mora em `comEnderecoDoCep`
- * (`lib/contacts/endereco-por-cep.ts`), testada sem dublê.
- *
- * ─── CEP inválido não impede salvar ────────────────────────────────────────
- *
- * Campo vazio, 7 dígitos ou letra só NÃO consultam: nada aqui bloqueia o
- * botão de salvar nem valida o campo. O produto atende fora do Brasil e a
- * coluna é texto livre — CEP é erro de preenchimento, não de cadastro.
- *
- * ─── Só o CEP que MUDOU consulta ───────────────────────────────────────────
- *
- * A resposta sobrescreve logradouro, bairro, cidade e UF. Na ficha, só passar
- * pelo campo (clicar e Tab) consultava o CEP já gravado e trocava o que alguém
- * digitou à mão, marcando o formulário como alterado. Sair com o mesmo valor com
- * que se entrou não faz nada — nem depois de falha: "preencha à mão" é o que a
- * tela acabou de pedir, e uma nova consulta apagaria esse preenchimento.
- */
+/** Os campos do endereço da pessoa física (texto livre, sem consulta externa). */
 export function CamposDeEndereco({
   idPrefix,
   valores,
   onCampo,
-  consultarCep,
   disabled = false,
 }: Props) {
   const t = useT();
-  const { estado, buscar, cancelar } = usePreenchimentoPorCep();
-  const cepAoEntrar = useRef("");
-
-  async function aoSairDoCep(): Promise<void> {
-    if (!consultarCep || valores.zip_code === cepAoEntrar.current) return;
-    // Sem nada digitado não há o que consultar nem o que avisar: só quem digitou
-    // um CEP incompleto recebe a dica.
-    if (!valores.zip_code.trim()) return;
-    const resposta = await buscar(valores.zip_code);
-    if (!resposta) return;
-    for (const [campo, valor] of Object.entries(enderecoDoCep(resposta))) {
-      onCampo(campo as CampoDoEndereco, valor);
-    }
-  }
-
-  const aviso =
-    estado === "buscando"
-      ? t("Buscando o CEP…")
-      : estado === "invalido"
-        ? t("CEP deve ter 8 dígitos.")
-        : estado === "nao_encontrado"
-          ? t("CEP não encontrado.")
-          : estado === "falhou"
-            ? t("Não foi possível consultar o CEP agora. Preencha o endereço à mão.")
-            : estado === "preenchido"
-              ? t("Endereço preenchido pelo CEP.")
-              : null;
-  const avisoEhErro = estado === "nao_encontrado" || estado === "falhou";
 
   return (
     <div className="space-y-2">
@@ -110,14 +41,7 @@ export function CamposDeEndereco({
             autoComplete="postal-code"
             disabled={disabled}
             value={valores.zip_code}
-            onChange={(e) => {
-              cancelar();
-              onCampo("zip_code", e.target.value);
-            }}
-            onFocus={() => {
-              cepAoEntrar.current = valores.zip_code;
-            }}
-            onBlur={() => void aoSairDoCep()}
+            onChange={(e) => onCampo("zip_code", e.target.value)}
           />
         </div>
         <div className="space-y-2">
@@ -178,14 +102,6 @@ export function CamposDeEndereco({
           />
         </div>
       </div>
-      {aviso && (
-        <p
-          role={avisoEhErro ? "alert" : "status"}
-          className={avisoEhErro ? "text-sm text-error-fg" : "text-sm text-text-muted"}
-        >
-          {aviso}
-        </p>
-      )}
     </div>
   );
 }

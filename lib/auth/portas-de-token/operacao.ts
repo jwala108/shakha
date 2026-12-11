@@ -18,14 +18,9 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   // que a sessão já exige (`viewer` lê tarefas, `agent` escreve tarefas e
   // demandas, `manager` lê as chamadas). Segmento `[id]` em forma de UUID: nenhum
   // desses diretórios tem irmão literal que daria carona.
-  //
-  // `/api/v1/calls` abre o caminho inteiro, mas só o GET aceita token: o POST
-  // (originar ligação) segue com `requireRole`, que recusa o Bearer sem cookie
-  // com 401.
   "/api/v1/tasks",
   "/api/v1/tasks/[id]",
   "/api/v1/demandas/[id]",
-  "/api/v1/calls",
   // CONTATOS E TAGS DE CONTATO (tarefa 1 da R2). Quem autentica é a própria
   // rota, por `resolveAuthDual` (sessão OU Bearer `dsk_…`, a organização vinda
   // da linha do token): `mcp:read` no GET e `mcp:write` na escrita, com o papel
@@ -173,9 +168,7 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   // `tokenRole`. Segmentos `[id]` em forma de UUID; o único irmão literal,
   // `companies/lookup`, ganhou porta por ser método convertido.
   "/api/v1/companies",
-  "/api/v1/companies/lookup",
   "/api/v1/companies/[id]",
-  "/api/v1/companies/[id]/enrich",
   "/api/v1/company-people",
   "/api/v1/company-people/[id]",
   "/api/v1/people",

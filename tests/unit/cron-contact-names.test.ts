@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nomesAgendados } from "../helpers/agendador-pg-cron";
 
 /**
  * O cron que copia o nome salvo na agenda do celular para a ficha.
@@ -253,7 +254,6 @@ describe("o encanamento", () => {
   });
 
   it("está agendado", () => {
-    const compose = readFileSync("docker/scheduler/entrypoint.sh", "utf8");
-    expect(compose).toMatch(/cron\/contact-names/);
+    expect(nomesAgendados()).toContain("contact-names");
   });
 });

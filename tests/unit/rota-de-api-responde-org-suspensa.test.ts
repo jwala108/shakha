@@ -43,8 +43,6 @@ const ROTAS: Array<[string, () => Promise<Response>]> = [
     new Request("http://x/api/v1/channel-sessions") as never)],
   ["mcp/tools", async () => (await import("@/app/api/v1/mcp/tools/route")).GET(
     new Request("http://x/api/v1/mcp/tools") as never)],
-  ["voice/sessions/status", async () => (await import("@/app/api/v1/voice/sessions/status/route")).GET(
-    new Request("http://x/api/v1/voice/sessions/status") as never)],
 ];
 
 beforeEach(() => {
@@ -62,7 +60,7 @@ describe("rota de API com a empresa suspensa", () => {
 
   it("CONTROLE — empresa operante passa do portão (não é o 403 da suspensão)", async () => {
     h.status = "active";
-    const res = await ROTAS[3]![1]().catch((e: unknown) => e);
+    const res = await ROTAS[2]![1]().catch((e: unknown) => e);
     // Passado o portão, a rota vai ao banco (aqui um cliente sem `from`): o que
     // importa é NÃO ter sido o 403 `org_suspended`.
     if (res instanceof Response) {

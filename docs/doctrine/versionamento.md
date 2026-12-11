@@ -1,7 +1,7 @@
 # Doutrina de Versionamento
 
 > Lei sobre o **número**: quem o decide, com que régua, e o que ele promete a quem já
-> instalou. Complementa [`packaging.md`](./packaging.md), que trata de **como** o artefato
+> instalou. Complementa `packaging.md` (removed), que trata de **como** o artefato
 > chega ao disco do cliente — aqui trata-se de **o que o número diz** sobre o que chegou.
 > Amarrada ao Definition of Done (`CLAUDE.md`).
 
@@ -48,7 +48,7 @@ e só quando o dono pediu.
 O que protege o operador na linha de baixo é o **aviso**, não o número: o bloco
 `## Requer atenção` do fragmento vira `### ⚠️ Requer atenção` na seção, e é isso que a tela de
 atualização mostra antes do `update.sh`. Continua valendo a lei de `CLAUDE.md`, da doutrina de
-packaging e do [ADR 0001](../adr/0001-packaging-e-distribuicao.md) — *bump que exige edição
+packaging e do ADR 0001 (removed) — *bump que exige edição
 manual não entra; vira issue com plano de migração* —, e o número dessa issue, quando sair,
 é decisão do dono.
 
@@ -128,8 +128,8 @@ pelo CI, a partir de um PR de release, e **só de um commit contido na `main`**.
 
 Três razões medidas, todas com consequência no parque instalado:
 
-1. **A tag é o gatilho de atualização de todo mundo.** `hostgator-setup-kit/agent.sh` faz
-   `git fetch --tags` e `hostgator-setup-kit/update.sh` puxa a imagem **por número**. Tag
+1. **A tag é o gatilho de atualização de todo mundo.** hostgator-setup-kit/agent.sh (removed) faz
+   `git fetch --tags` e hostgator-setup-kit/update.sh (removed) puxa a imagem **por número**. Tag
    errada não é erro cosmético de changelog: é o seletor do que cada VPS baixa.
 2. **Uma tag `v*` de qualquer branch move o canal `stable`.** O workflow de publicação não
    testa se o commit está na `main`.

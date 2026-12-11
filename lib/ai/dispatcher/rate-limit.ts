@@ -13,6 +13,14 @@ import { Redis } from "@upstash/redis";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { validarConfigRedisRest } from "@/lib/redis-config";
+import {
+  apagarNoPostgres,
+  contarNoPostgres,
+  lerNoPostgres,
+  penalizarNoPostgres,
+  postgresDisponivel,
+  restanteNoPostgres,
+} from "@/lib/rate-limit/armazenamento-postgres";
 
 let _redis: Redis | null = null;
 let _fallbackWarned = false;
@@ -105,6 +113,24 @@ export function __chavesEmMemoriaParaTeste(): number {
   return _memBuckets.size;
 }
 
+/**
+ * Conta no Postgres e, se ele não responder, na memória do processo.
+ * A reserva em memória é a política de sempre: avisa alto e segue.
+ */
+async function contarComReserva(key: string, windowSec: number): Promise<number> {
+  if (postgresDisponivel()) {
+    try {
+      return await contarNoPostgres(key, windowSec);
+    } catch (err) {
+      logger.warn("[ai-dispatcher.rate-limit] postgres incr failed; falling back to in-memory", {
+        error: err instanceof Error ? err.message : String(err),
+        bucket: key,
+      });
+    }
+  }
+  return memIncrement(key, windowSec);
+}
+
 export interface RateLimitResult {
   allowed: boolean;
   count: number;
@@ -128,7 +154,9 @@ export async function checkRateLimit(
   const redis = getRedis();
   let count: number;
   if (!redis) {
-    count = memIncrement(key, windowSec);
+    // Sem Redis o armazenamento é o Postgres (migration 9681); a memória do
+    // processo é só o último recurso, quando o banco não responde.
+    count = await contarComReserva(key, windowSec);
   } else {
     try {
       count = await redis.incr(key);
@@ -170,7 +198,16 @@ export async function peekRateLimit(bucket: string, windowSec: number): Promise<
   };
 
   const redis = getRedis();
-  if (!redis) return emMemoria();
+  if (!redis) {
+    // O MAIOR dos dois, pela mesma razão do ramo do Redis abaixo (issue #185):
+    // se a escrita caiu para a memória, a leitura não pode ignorá-la.
+    if (!postgresDisponivel()) return emMemoria();
+    try {
+      return Math.max(await lerNoPostgres(key), emMemoria());
+    } catch {
+      return emMemoria();
+    }
+  }
   try {
     const value = await redis.get<number | string>(key);
     const noRedis = value == null ? 0 : Number(value);
@@ -240,7 +277,18 @@ export async function aplicarPenalidade(bucket: string, segundos: number): Promi
   if (!(segundos > 0)) return;
   _memBuckets.set(bucket, { count: 1, expiresAt: Date.now() + segundos * 1000 });
   const redis = getRedis();
-  if (!redis) return;
+  if (!redis) {
+    if (!postgresDisponivel()) return;
+    try {
+      await penalizarNoPostgres(bucket, segundos);
+    } catch (err) {
+      logger.warn("[ai-dispatcher.rate-limit] postgres da penalidade falhou; vale a memória", {
+        error: err instanceof Error ? err.message : String(err),
+        bucket,
+      });
+    }
+    return;
+  }
   try {
     await redis.set(bucket, 1, { ex: segundos });
   } catch (err) {
@@ -261,7 +309,14 @@ export async function segundosDePenalidade(bucket: string): Promise<number> {
   };
 
   const redis = getRedis();
-  if (!redis) return emMemoria();
+  if (!redis) {
+    if (!postgresDisponivel()) return emMemoria();
+    try {
+      return Math.max(await restanteNoPostgres(bucket), emMemoria());
+    } catch {
+      return emMemoria();
+    }
+  }
   try {
     const restante = await redis.ttl(bucket);
     return Math.max(restante > 0 ? restante : 0, emMemoria());
@@ -289,7 +344,18 @@ export async function limparRateLimit(
   ];
   for (const chave of chaves) _memBuckets.delete(chave);
   const redis = getRedis();
-  if (!redis) return;
+  if (!redis) {
+    if (!postgresDisponivel()) return;
+    try {
+      await apagarNoPostgres(chaves);
+    } catch (err) {
+      logger.warn("[ai-dispatcher.rate-limit] postgres del do desbloqueio falhou", {
+        error: err instanceof Error ? err.message : String(err),
+        bucket,
+      });
+    }
+    return;
+  }
   try {
     await redis.del(...chaves);
   } catch (err) {

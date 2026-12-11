@@ -341,7 +341,9 @@ async function checkRedis(): Promise<Check> {
   const config = validarConfigRedisRest(url, token);
   if (!config.ok) {
     if (config.reason === "nao_configurado") {
-      return { status: "degraded", latency_ms: 0, error: "not_configured", reason: "nao_configurado" };
+      // Sem Redis o limite de taxa e o debounce moram no Postgres (migration 9681):
+      // não é degradação, é o armazenamento da instalação sem Redis.
+      return { status: "ok", latency_ms: 0, reason: "nao_configurado" };
     }
     return {
       status: "down",
@@ -477,15 +479,21 @@ function semAlvo(check: Check): Check {
 }
 
 export async function GET(req: NextRequest) {
+  // WAHA is optional (Vercel + Supabase deployments use the Meta Cloud API): when it is
+  // not configured it is simply not part of the health picture.
   const [supabase, redis, waha] = await Promise.all([
     checkSupabase(),
     checkRedis(),
-    checkWaha(),
+    env.WAHA_API_BASE_URL ? checkWaha() : Promise.resolve(null),
   ]);
 
   const verboso = req.nextUrl.searchParams.get("verbose") === "1" && segredoInternoConfere(req);
   const filtrar = verboso ? (c: Check) => c : semAlvo;
-  const checks = { supabase: filtrar(supabase), redis: filtrar(redis), waha: filtrar(waha) };
+  const checks = {
+    supabase: filtrar(supabase),
+    redis: filtrar(redis),
+    ...(waha ? { waha: filtrar(waha) } : {}),
+  };
 
   const anyDown = Object.values(checks).some((c) => c.status === "down");
   const anyDegraded = Object.values(checks).some((c) => c.status === "degraded");

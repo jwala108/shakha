@@ -380,7 +380,7 @@ atualização do núcleo hoje não o toca.
    real em 28/09/2026).
 
    Consertado no PR #1906: a régua passa a cobrar **só policy cuja relação já existe no banco** —
-   mais genérico que caçar `$f$` no texto —, com `tests/shell/regras-isolamento-sem-modulo.test.sh` de
+   mais genérico que caçar `$f$` no texto —, com tests/shell/regras-isolamento-sem-modulo.test.sh (removed) de
    guarda, e com o cuidado de **não filtrar** quando a consulta ao banco vem vazia (surdo nunca).
 
    Duas consequências para esta ADR, e as duas são reforço, não dúvida: **(a)** a decisão fica

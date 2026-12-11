@@ -76,7 +76,7 @@ separa os ramos é a **combinação** `status` + `corpo`:
 
 As duas últimas linhas são as únicas que **não** mandam para este runbook. Em
 `banco_inacessivel` o projeto pode estar de pé e o problema é chegar nele: o
-health aponta para [`rodar-sql-na-vps.md`](./rodar-sql-na-vps.md). Em
+health aponta para `rodar-sql-na-vps.md` (removed). Em
 `cota_do_plano_estourada` o problema é cota, não memória: o health aponta para
 [`custo-e-cota-do-supabase.md`](./custo-e-cota-do-supabase.md), e reiniciar o
 projeto não resolve.
@@ -87,7 +87,7 @@ Tudo abaixo roda **na VPS, por SSH**, de dentro da pasta da instalação, e o
 `psql` é o do contêiner: a VPS instalada pelo kit não traz cliente de Postgres
 no host. Rode este bloco uma vez na sessão e os comandos seguintes funcionam
 copiando e colando. O porquê de cada linha está em
-[`rodar-sql-na-vps.md`](./rodar-sql-na-vps.md).
+`rodar-sql-na-vps.md` (removed).
 
 ```bash
 P="$(find /root /opt /home /var/www -maxdepth 4 -name docker-compose.prod.yml 2>/dev/null | head -1)"
@@ -268,5 +268,5 @@ isso que a instalação medida continuou 6 h fora mesmo com a proteção instala
   o outro caso, com mecanismo diferente (e o caminho de volta).
 - [`docs/runbooks/custo-e-cota-do-supabase.md`](./custo-e-cota-do-supabase.md) —
   cotas de egress/espaço no free e a mesma medição em contexto.
-- [`docs/runbooks/rodar-sql-na-vps.md`](./rodar-sql-na-vps.md) — como rodar as
+- docs/runbooks/rodar-sql-na-vps.md (removed) (removed) — como rodar as
   consultas acima (pasta, `psql`, connection string).

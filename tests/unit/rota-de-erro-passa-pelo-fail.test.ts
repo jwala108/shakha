@@ -49,8 +49,6 @@ const AINDA_A_MAO = [
   "app/api/v1/mcp-oauth/iniciar/[state]/route.ts",
   "app/api/v1/onboarding/whatsapp/qr/route.ts",
   "app/api/v1/rastreio/[id]/route.ts",
-  "app/api/v1/voice/events/route.ts",
-  "app/api/v1/voice/sessions/status/route.ts",
   "app/api/v1/webhooks/meta/[token]/route.ts",
   "app/email-templates/[modelo]/route.ts",
 ];

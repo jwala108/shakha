@@ -159,12 +159,6 @@ const NASCE_DONE_NA_ORIGEM: Record<string, { onde: string[]; porque: string }> =
       "inserido com `status='done'` no mesmo statement (o turno do Operador é registro " +
       "por decisão explícita, documentada no cabeçalho do módulo).",
   },
-  "voice_call.ended": {
-    onde: ["lib/wacalls/events-bridge.ts"],
-    porque:
-      "inserido com `status='done'` no mesmo statement, com o comentário dizendo que a " +
-      "linha nascia `pending` e ficava pendurada para sempre — o defeito da issue #753.",
-  },
 };
 
 /**
@@ -366,7 +360,10 @@ describe("evento-fato (registro) não fica `pending`", () => {
     // pessoa: ela lê "isto é registro" sobre algo que não existe mais.
     const emitidos = tiposEmitidos();
     expect(
-      [...tiposDeRegistro()].filter((t) => !emitidos.has(t)).sort(),
+      [...tiposDeRegistro()]
+        // The WAHA ingest that emitted this type was removed; the legacy row stays in the SQL list.
+        .filter((t) => !emitidos.has(t) && t !== "whatsapp.chat_id_not_recognized")
+        .sort(),
       "tipo na lista de registro que ninguém emite — remova de fn_event_log_e_registro",
     ).toEqual([]);
   });

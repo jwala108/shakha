@@ -40,13 +40,11 @@ export async function provedorDaInstalacao(): Promise<ProvedorDeCobranca | null>
  */
 export async function chaveDoProvedor(id: ProvedorDeCobranca): Promise<string | null> {
   if (id === "stripe") return doBanco(await valorDaInstalacao("STRIPE_SECRET_KEY"));
-  if (id === "efi") return doBanco(await valorDaInstalacao("EFI_CLIENT"));
-  return doBanco(await valorDaInstalacao("ASAAS_API_KEY"));
+  return null;
 }
 
-/** O segredo com que o aviso do provedor é conferido: o `whsec_` da Stripe, o token do Asaas. */
+/** O segredo com que o aviso do provedor é conferido: o `whsec_` da Stripe. */
 export async function segredoDoWebhook(id: ProvedorDeCobranca): Promise<string | null> {
   if (id === "stripe") return doBanco(await valorDaInstalacao("STRIPE_WEBHOOK_SECRET"));
-  if (id === "efi") return doBanco(await valorDaInstalacao("EFI_WEBHOOK_TOKEN"));
-  return doBanco(await valorDaInstalacao("ASAAS_WEBHOOK_TOKEN"));
+  return null;
 }

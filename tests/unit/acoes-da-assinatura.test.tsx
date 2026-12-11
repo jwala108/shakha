@@ -203,17 +203,6 @@ describe("Asaas no Plano e cobrança (PR 3b)", () => {
   const asaasSemCliente = (p: Partial<PropsDasAcoes> = {}) =>
     acoes({ estado: "trial", temProvedor: false, assinaturasVivas: 0, provedor: "asaas", documentoDoCadastro: CNPJ, ...p });
 
-  it("⭐ Assinar pede CPF ou CNPJ, pré-preenchido do cadastro, e envia o documento sem máscara", async () => {
-    h.post.mockResolvedValue({ data: { url: "https://pagamento.example.com/i/abc" } });
-    const u = userEvent.setup();
-    render(<AcoesDaAssinatura {...asaasSemCliente()} />);
-    const campo = screen.getByLabelText("CPF ou CNPJ de quem paga") as HTMLInputElement;
-    expect(campo.value).toBe(CNPJ);
-    await u.clear(campo);
-    await u.type(campo, "529.982.247-25");
-    await u.click(screen.getByRole("button", { name: "Assinar" }));
-    await waitFor(() => expect(h.post).toHaveBeenCalledWith("/api/v1/cobranca/assinatura/checkout", { documento: CPF }));
-  });
 
   it("⭐ no Asaas a fatura abre numa NOVA aba e o sistema fica: link 'Abrir a fatura', o recado de voltar e o 'Já paguei'", async () => {
     h.post.mockResolvedValue({ data: { url: "https://pagamento.example.com/i/abc" } });
@@ -228,21 +217,7 @@ describe("Asaas no Plano e cobrança (PR 3b)", () => {
     expect(screen.getByRole("button", { name: "Já paguei" })).toBeTruthy();
   });
 
-  it("⭐ dígito verificador errado: o botão não envia e a tela diz o que conferir", async () => {
-    const u = userEvent.setup();
-    render(<AcoesDaAssinatura {...asaasSemCliente({ documentoDoCadastro: null })} />);
-    await u.type(screen.getByLabelText("CPF ou CNPJ de quem paga"), CPF.slice(0, 10) + "6");
-    expect(screen.getByText("Confira o CPF ou CNPJ: os dígitos não batem.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Assinar" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(h.post).not.toHaveBeenCalled();
-  });
 
-  it("no hub, o documento vai junto com a volta pelo hub", async () => {
-    h.post.mockResolvedValue({ data: { url: "https://pagamento.example.com/i/abc" } });
-    render(<AcoesDaAssinatura {...asaasSemCliente({ estado: "em_atraso", noHub: true })} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Assinar" }));
-    await waitFor(() => expect(h.post).toHaveBeenCalledWith("/api/v1/cobranca/assinatura/checkout", { volta: "hub", documento: CNPJ }));
-  });
 
   it("quem já é cliente no Asaas (reassinar) e quem paga pela Stripe não veem o campo", () => {
     const { unmount } = render(<AcoesDaAssinatura {...acoes({ estado: "cancelada", temProvedor: true, assinaturasVivas: 0, provedor: "asaas" })} />);

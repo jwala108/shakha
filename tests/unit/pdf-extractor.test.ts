@@ -210,24 +210,6 @@ describe("extractPdfText — estratégia `processo-a-parte`", () => {
     expect(estrategiaPadrao(["--import", "./tsx-config.mjs"])).toBe("em-processo");
   });
 
-  it("as flags do CMD do Dockerfile.worker escolhem o filho", async () => {
-    // A cerca que faltou em 21/10/2026: o #2823 trocou `pnpm exec tsx` por
-    // `node --import tsx`, o caso acima só conhecia a forma antiga, e o worker
-    // de produção voltou a carregar o pdfjs no próprio heap. Este caso lê o CMD
-    // da imagem em vez de repetir à mão o que ele diz hoje.
-    const dockerfile = readFileSync(join(raiz, "Dockerfile.worker"), "utf8");
-    const linha = dockerfile.split("\n").find((l) => /^CMD\s*\[/.test(l));
-    expect(linha, "Dockerfile.worker sem CMD em forma exec").toBeTruthy();
-    const cmd = JSON.parse(linha!.replace(/^CMD\s*/, "")) as string[];
-    expect(cmd[0], `o CMD não começa por node: ${JSON.stringify(cmd)}`).toBe("node");
-    // Entre `node` e o script de entrada (o último item) está o `execArgv`.
-    const execArgv = cmd.slice(1, -1);
-    const { estrategiaPadrao } = await import("@/lib/ai/rag/extractors/pdf");
-    expect(estrategiaPadrao(execArgv), `execArgv do CMD: ${JSON.stringify(execArgv)}`).toBe(
-      "processo-a-parte",
-    );
-  });
-
   // As duas formas de pôr o `tsx` no processo: a CLI (o CMD até o #2823) e o
   // hook `--import tsx` (o CMD depois dele). Só a primeira era exercitada, e foi
   // a segunda que derrubou a produção em 21/10/2026.

@@ -19,7 +19,7 @@ vigiada por teste.
 3. Preencha o **DPO email** (o e-mail do encarregado pelos dados). Sem ele, o documento sai com
    o e-mail de DPO da instalação, que é o seu: o titular escreveria ao operador, e não à
    controladora.
-4. Saiba onde ficam os dados: com o banco na própria VPS ([`coolify.md`](coolify.md)), eles
+4. Saiba onde ficam os dados: com o banco na própria VPS (coolify.md (removed) (removed)), eles
    ficam onde a VPS fica. VPS no Brasil deixa o CRM e o banco no Brasil.
 5. Se a IA estiver ligada, avise o cliente **por escrito** que as conversas vão para um
    provedor de IA fora do Brasil.

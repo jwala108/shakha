@@ -10,11 +10,11 @@ envelhecer.
 
 | # | Aula | Guia de referência |
 |---|---|---|
-| 1 | [Do servidor vazio ao Coolify](01-servidor-e-coolify.md) | [`../coolify.md`](../coolify.md), Passos 0 a 4 |
-| 2 | [O CRM e o banco no ar](02-instalar-o-crm.md) | [`../coolify.md`](../coolify.md), Passos 5 e 6 |
+| 1 | [Do servidor vazio ao Coolify](01-servidor-e-coolify.md) | ../coolify.md (removed) (removed), Passos 0 a 4 |
+| 2 | [O CRM e o banco no ar](02-instalar-o-crm.md) | ../coolify.md (removed) (removed), Passos 5 e 6 |
 | 3 | [Primeiro dia de dono e primeiro cliente](03-primeiro-cliente.md) | [`../README.md`](../README.md), etapas 1, 3 e 4 |
 | 4 | [Cobrar: planos, Stripe ou Asaas, régua](04-cobrar.md) | [`../cobranca.md`](../cobranca.md) |
-| 5 | [Manter: custo, atualizar, backup e contrato](05-manter.md) | [`../coolify.md`](../coolify.md) e [`../contrato-e-lgpd.md`](../contrato-e-lgpd.md) |
+| 5 | [Manter: custo, atualizar, backup e contrato](05-manter.md) | ../coolify.md (removed) (removed) e [`../contrato-e-lgpd.md`](../contrato-e-lgpd.md) |
 
 ## Antes de gravar qualquer aula
 

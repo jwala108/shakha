@@ -20,7 +20,7 @@ O que já existe, conferido em `b89b5a085` (os caminhos são a régua — reconf
 | Manifest com a marca da instalação | `app/manifest.ts` | `display: standalone`, `start_url: /app`, nome de `marcaDaSaida()`; dinâmico porque a imagem é construída sem marca |
 | Ícone do app em runtime | `app/app-icon/[size]/route.ts` + `lib/branding/icone-do-app` | 192 e 512 px, desenhados da marca da instalação |
 | Service worker de notificação | `public/notify-sw.js`, registrado por `lib/notifications/service_worker.ts` | bandeja, clique que abre a conversa, evento `push` |
-| Web Push | `lib/notifications/web_push.ts`, `lib/notifications/vapid.ts`, `app/api/v1/notifications/push/route.ts`, `lib/notifications/push_client.ts` | funciona quando o par `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` está no `.env`; o kit grava o par **vazio** (`hostgator-setup-kit/install.sh`) e o `update.sh` não o gera |
+| Web Push | `lib/notifications/web_push.ts`, `lib/notifications/vapid.ts`, `app/api/v1/notifications/push/route.ts`, `lib/notifications/push_client.ts` | funciona quando o par `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` está no `.env`; o kit grava o par **vazio** (hostgator-setup-kit/install.sh (removed)) e o `update.sh` não o gera |
 | Tela de avisos | `app/app/settings/notifications/page.tsx` | diz a verdade sobre o push estar ou não disponível (`vapidPronto()`) |
 | Casca de celular | `components/shell/BarraInferior.tsx` (barra de abas), `components/shell/MobileSidebar.tsx`, `lib/ui/rodape-ocupado.tsx`, `viewportFit: "cover"` em `app/layout.tsx` | safe-area, piso de 44 px; medição em `evidence/celular-quase-nativo-20261005/LEIA.md` |
 
@@ -69,7 +69,7 @@ O manifest e o ícone continuam saindo de `platform_branding` (via `marcaDaSaida
 O kit gera o par na instalação e, no `update.sh`, gera **só se estiver vazio**. Nenhum script
 regrava um par existente: trocar a chave invalida a inscrição de todo aparelho já instalado, e
 cada atendente teria de reativar os avisos à mão. Operador não edita `.env` para ter push
-(doutrina de packaging, `docs/doctrine/packaging.md`).
+(doutrina de packaging, docs/doctrine/packaging.md (removed)).
 
 ## Alternativas recusadas
 

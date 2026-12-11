@@ -47,7 +47,18 @@ import {
 } from "@/lib/sentry/dsn";
 import { opcoesDePrivacidade } from "@/lib/sentry/privacidade";
 
-const sentryDsn = resolveSentryDsn(process.env.SENTRY_DSN);
+/**
+ * Este módulo tem DOIS usos: o processo `pnpm worker` (entry, 24/7, VPS ou local) e a
+ * janela curta que a rota `/api/v1/cron/worker-tick` roda numa função da Vercel
+ * (`rodarJanelaDoWorker`, no fim do arquivo). Só o processo entry inicializa o Sentry
+ * do worker, imprime a telemetria e chama `main()`: dentro do Next o Sentry é o do
+ * próprio app (`sentry.server.config.ts`) e importar este arquivo não pode ter efeito
+ * colateral nenhum.
+ */
+const EH_ENTRADA = typeof require !== "undefined" && require.main === module;
+
+// Fora do processo entry (rota worker-tick) o DSN é ignorado: o Sentry é o do próprio app.
+const sentryDsn = EH_ENTRADA ? resolveSentryDsn(process.env.SENTRY_DSN) : undefined;
 const sentryCommunity = isCommunityDsn(sentryDsn);
 
 // O worker é quem roda o turno do agente, inclusive o ramo da assinatura do
@@ -71,7 +82,9 @@ if (sentryDsn) {
 // Transparência de telemetria (mesma mensagem de sentry.server.config.ts,
 // adaptada para o processo worker): uma linha no boot dizendo o que está
 // ativo e como desligar.
-if (!sentryDsn) {
+if (!EH_ENTRADA) {
+  // importado pela rota worker-tick: sem telemetria própria.
+} else if (!sentryDsn) {
   console.info("[telemetria] worker: Desligada (SENTRY_DSN=off) — nenhum erro é enviado.");
 } else if (sentryDsn === DEFAULT_SENTRY_DSN) {
   console.info(
@@ -94,7 +107,6 @@ import {
 } from "@/lib/agent-engine/agent/followup-turn";
 import { createCaseReplyTurnHandler } from "@/lib/agent-engine/agent/case-reply-turn";
 import { createOperatorTurnHandler } from "@/lib/agent-engine/agent/operator-turn";
-import { createHistoryAnalysisHandler } from "@/lib/agent-engine/agent/history-analysis";
 import { completeTurnForEnrollment, createPgAdminClient } from "@/lib/followup/turn-bridge";
 import { seedPlatformPlaybook } from "@/lib/agent-engine/agent/playbook-seed";
 import { runCronLoop } from "@/lib/agent-engine/cron/scheduler";
@@ -108,7 +120,6 @@ import { sincronizarAvisoDoDrain } from "@/lib/agent-engine/edge/crm/vigilancia-
 import { runEventLogDrainLoop } from "@/lib/event-log/drain-loop";
 import { crmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/crm/mcp-client";
 import { enforceHolds } from "@/lib/agent-engine/edge/crm/session-watchdog";
-import { runVoiceCallsBridgeLoop } from "@/lib/wacalls/events-bridge";
 import { runSessionWatchdogLoop } from "@/lib/agent-engine/edge/crm/session-reconciler";
 import { runHealthLoop } from "@/lib/agent-engine/health/circuit";
 import { runFlywheelLoop } from "@/lib/agent-engine/flywheel/live";
@@ -220,11 +231,52 @@ async function assertHarnessSchema(pool: pg.Pool): Promise<void> {
  * travado.
  */
 
+/**
+ * JANELA — o worker como uma função serverless (Vercel), em vez de um processo 24/7.
+ *
+ * Sem `janela`, o comportamento é o de sempre: healthz, sinais do SO, roda até receber
+ * SIGTERM. Com `janela`, o MESMO motor (mesmos laços, mesmo claim, mesmo reaper) roda
+ * por um tempo limitado e devolve o controle:
+ *
+ *   - `claimMs`: depois disto os laços param de pegar trabalho novo;
+ *   - `graceMs`: quanto esperar os jobs em voo depois disso. Job que não terminar fica
+ *     com a posse até o reaper devolvê-lo (`QUEUE_VISIBILITY_TIMEOUT_MS`) — a mesma
+ *     recuperação de um worker que morre. NUNCA há `process.exit` numa janela;
+ *   - `minMs`: tempo mínimo antes de a janela poder sair por ociosidade, para os laços
+ *     rodarem ao menos uma volta (o cron persistente, o drain do `event_log`);
+ *   - a janela encerra sozinha quando não há job nem evento a processar. É o que faz um
+ *     tique ocioso custar poucos segundos, e é o que cabe nos limites do plano gratuito
+ *     da Vercel.
+ */
+export interface JanelaDoWorker {
+  claimMs: number;
+  graceMs: number;
+  minMs?: number;
+}
+
+export type MotivoDoFimDaJanela = "ocioso" | "prazo";
+
+/** Há algo para o worker fazer nos próximos segundos? */
+async function haTrabalhoPendente(pool: pg.Pool): Promise<boolean> {
+  const { rows } = await pool.query<{ ocupado: boolean }>(
+    `select (
+       exists (select 1 from job_queue where status = 'running')
+       or exists (select 1 from job_queue
+                   where status = 'pending' and run_after <= now() + interval '20 seconds')
+       or exists (select 1 from event_log
+                   where status in ('pending', 'processing')
+                     and (next_attempt_at is null or next_attempt_at <= now() + interval '20 seconds'))
+     ) as ocupado`,
+  );
+  return rows[0]?.ocupado === true;
+}
+
 export async function startWorker(
   env: Env,
   handlers: Map<JobKind, JobHandler>,
   log: Logger = createLogger(),
-): Promise<void> {
+  janela?: JanelaDoWorker,
+): Promise<MotivoDoFimDaJanela | void> {
   const pool = createPool(env.SUPABASE_DB_URL, (err) =>
     log.error("pool: conexão caiu — recria no próximo uso", { error: errMsg(err) }),
   );
@@ -254,18 +306,22 @@ export async function startWorker(
   // Nunca lança: sem leitura boa, vale o piso — o comportamento de antes.
   await carregarComportamentoPorPool(pool, pisoDoComportamentoDoMotor(env));
 
-  const server = createHealthzServer(pool, log, env.METRICS_WINDOW_MS);
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(env.HEALTH_PORT, "0.0.0.0", resolve);
-  });
-  const address = server.address();
-  const port = typeof address === "object" && address !== null ? address.port : env.HEALTH_PORT;
+  // Numa janela serverless não há porta para escutar: quem observa é o log da função.
+  const server = janela ? null : createHealthzServer(pool, log, env.METRICS_WINDOW_MS);
+  let port = 0;
+  if (server) {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(env.HEALTH_PORT, "0.0.0.0", resolve);
+    });
+    const address = server.address();
+    port = typeof address === "object" && address !== null ? address.port : env.HEALTH_PORT;
+  }
 
   let shuttingDown = false;
   const inFlight = new Set<Promise<void>>();
 
-  const reaperTimer = setInterval(() => {
+  const rodarReaper = (): void => {
     // Recarrega o comportamento da INSTALAÇÃO no ritmo do reaper: é o que faz
     // uma escolha feita na tela de admin alcançar ESTE processo sem restart
     // (issue #1034). O memo de 30 s evita ir ao banco a cada tique, e o
@@ -288,17 +344,25 @@ export async function startWorker(
       prontidaoDoDrainDaIa().parado ? "parado" : "saudavel",
       log,
     );
-  }, env.QUEUE_REAPER_INTERVAL_MS);
+  };
+  const reaperTimer = setInterval(rodarReaper, env.QUEUE_REAPER_INTERVAL_MS);
 
   // Holds de sessão/saúde: retém jobs de envio de número fora do ar (WORKING é a
   // fonte channel_sessions, mantida pelo webhook do WAHA) — ritmo do reaper serve.
-  const holdsTimer = setInterval(() => {
+  const rodarHolds = (): void => {
     enforceHolds(pool)
       .then(({ held, released }) => {
         if (held + released > 0) log.info("holds de sessão aplicados", { held, released });
       })
       .catch((err: unknown) => log.error("enforceHolds falhou", { error: errMsg(err) }));
-  }, env.QUEUE_REAPER_INTERVAL_MS);
+  };
+  const holdsTimer = setInterval(rodarHolds, env.QUEUE_REAPER_INTERVAL_MS);
+  // Uma janela dura menos que o intervalo do reaper: sem esta rodada imediata ele
+  // nunca rodaria, e job órfão de uma janela anterior ficaria preso.
+  if (janela) {
+    rodarReaper();
+    rodarHolds();
+  }
 
   const loopsAbort = new AbortController();
 
@@ -372,23 +436,6 @@ export async function startWorker(
         )
       : (log.warn("watchdog de sessão OFF — WAHA_API_BASE_URL/WAHA_API_KEY ausentes no env", {}),
         Promise.resolve());
-
-  // Ponte de eventos WaCalls (spec 18, §4.2) — chamada de voz, opt-in por
-  // org. Sem a env, fica OFF: instalação que não usa a feature não paga o
-  // custo de uma conexão SSE tentando alcançar um serviço que não existe.
-  const voiceCallsBridgeLoop =
-    env.WACALLS_API_BASE_URL !== undefined && env.WACALLS_API_TOKEN !== undefined
-      ? runVoiceCallsBridgeLoop(
-          pool,
-          {
-            baseUrl: env.WACALLS_API_BASE_URL,
-            apiToken: env.WACALLS_API_TOKEN,
-            maxBackoffMs: env.WACALLS_BRIDGE_MAX_BACKOFF_MS,
-          },
-          log,
-          loopsAbort.signal,
-        )
-      : (log.info('ponte WaCalls OFF — endereço ou credencial ausente no env', {}), Promise.resolve());
 
   // Circuito de saúde do número (block/response rate → hold).
   const healthLoop = runHealthLoop(
@@ -594,14 +641,14 @@ export async function startWorker(
     // com o SIGKILL do Docker, que chega no `stop_grace_period`. O porquê de o
     // relógio ter de armar aqui está em `./desligamento-no-prazo.ts`.
     const fim = await desligarNoPrazo({
-      prazoMs: env.SHUTDOWN_GRACE_MS,
+      prazoMs: janela ? janela.graceMs : env.SHUTDOWN_GRACE_MS,
       sinal: signal,
       emVoo: () => inFlight.size,
       aoSinal: () => {
         clearInterval(reaperTimer);
         clearInterval(holdsTimer);
-        server.close();
-        server.closeIdleConnections();
+        server?.close();
+        server?.closeIdleConnections();
         loopsAbort.abort();
       },
       // A ORDEM importa: os laços param de claimar antes de o drain ser
@@ -615,7 +662,6 @@ export async function startWorker(
           cronLoop,
           sessionWatchdogLoop,
           flywheelLoop,
-          voiceCallsBridgeLoop,
         ]);
         await workerLoop;
         await Promise.all([...inFlight]);
@@ -623,13 +669,42 @@ export async function startWorker(
       },
       log,
     });
-    if (fim === "prazo-estourado") {
+    if (fim === "prazo-estourado" && !janela) {
       process.exit(1);
     }
     resolveStopped();
   };
-  process.once("SIGTERM", (signal) => void shutdown(signal));
-  process.once("SIGINT", (signal) => void shutdown(signal));
+  if (!janela) {
+    process.once("SIGTERM", (signal) => void shutdown(signal));
+    process.once("SIGINT", (signal) => void shutdown(signal));
+  }
+
+  // Janela serverless: prazo de claim + saída antecipada por ociosidade.
+  let motivoDaJanela: MotivoDoFimDaJanela = "prazo";
+  let vigiaDeOciosidade: ReturnType<typeof setInterval> | undefined;
+  let prazoDaJanela: ReturnType<typeof setTimeout> | undefined;
+  if (janela) {
+    const inicio = Date.now();
+    const minMs = janela.minMs ?? 6_000;
+    let ociosasSeguidas = 0;
+    prazoDaJanela = setTimeout(() => void shutdown("SIGTERM"), janela.claimMs);
+    vigiaDeOciosidade = setInterval(() => {
+      if (shuttingDown || Date.now() - inicio < minMs) return;
+      haTrabalhoPendente(pool)
+        .then((ocupado) => {
+          ociosasSeguidas = ocupado || inFlight.size > 0 ? 0 : ociosasSeguidas + 1;
+          // Duas leituras ociosas seguidas: uma só pode pegar o instante entre o job
+          // terminar e o próximo ser enfileirado pelo drain.
+          if (ociosasSeguidas >= 2 && !shuttingDown) {
+            motivoDaJanela = "ocioso";
+            void shutdown("SIGTERM");
+          }
+        })
+        .catch((err: unknown) =>
+          log.error("janela: leitura de ociosidade falhou", { error: errMsg(err) }),
+        );
+    }, 2_000);
+  }
 
   // A linha que a Fase 0 exige ver: worker conectado ao Supabase, schema ok, pronto.
   // Os três intervalos vão junto porque governam a conta de egress do banco (issues
@@ -638,7 +713,8 @@ export async function startWorker(
   // o knob.
   log.info("agent-engine pronto", {
     worker_id: workerId,
-    healthz_port: port,
+    healthz_port: server ? port : null,
+    janela: janela ? { claim_ms: janela.claimMs, grace_ms: janela.graceMs } : null,
     max_concurrency: env.QUEUE_MAX_CONCURRENCY,
     poll_ocioso_ms: env.QUEUE_POLL_INTERVAL_MS,
     // Igual ao piso = recuo desligado (o default, doc 242).
@@ -677,11 +753,13 @@ export async function startWorker(
     );
   }
   await stopped;
+  if (prazoDaJanela) clearTimeout(prazoDaJanela);
+  if (vigiaDeOciosidade) clearInterval(vigiaDeOciosidade);
+  if (janela) return motivoDaJanela;
 }
 
-export async function main(): Promise<void> {
-  const env = loadEnv();
-  const log = createLogger();
+/** Os handlers de turno que o motor sabe rodar — iguais para o processo 24/7 e para a janela. */
+function criarHandlers(env: Env, log: Logger): Map<JobKind, JobHandler> {
   const handlers = new Map<JobKind, JobHandler>();
   const turnDeps: FollowupTurnDeps = {
     crmCfg: crmEdgeConfigFromEnv({
@@ -722,12 +800,46 @@ export async function main(): Promise<void> {
   handlers.set("operator_turn", createOperatorTurnHandler(turnDeps));
   // Histórico importado: só checkpoint/BANT/score. O handler não recebe
   // adapter de canal nem tools, portanto não tem por onde falar com o cliente.
-  handlers.set("history_analysis", createHistoryAnalysisHandler(turnDeps));
-  await startWorker(env, handlers, log);
+  return handlers;
 }
 
-// tsx roda este arquivo como entrypoint direto.
-main().catch((err: unknown) => {
+export async function main(): Promise<void> {
+  const env = loadEnv();
+  const log = createLogger();
+  await startWorker(env, criarHandlers(env, log), log);
+}
+
+/** Uma janela por instância da função: duas na mesma instância só disputariam o mesmo pool. */
+let janelaEmAndamento = false;
+
+export type ResultadoDaJanela =
+  | { resultado: "pulada"; motivo: "janela_em_andamento" }
+  | { resultado: "concluida"; motivo: MotivoDoFimDaJanela; duracaoMs: number };
+
+/**
+ * Roda o worker como uma janela curta — o que a rota `/api/v1/cron/worker-tick` chama.
+ *
+ * Mesmo motor do processo 24/7 (`startWorker`), com prazo: ver `JanelaDoWorker`.
+ * Seguro contra sobreposição de janelas (duas rotas chamadas juntas, uma chamada do
+ * pg_cron somada a um chute do webhook): o claim usa `FOR UPDATE SKIP LOCKED`, o
+ * mesmo que protege dois workers 24/7 rodando lado a lado.
+ */
+export async function rodarJanelaDoWorker(janela: JanelaDoWorker): Promise<ResultadoDaJanela> {
+  if (janelaEmAndamento) return { resultado: "pulada", motivo: "janela_em_andamento" };
+  janelaEmAndamento = true;
+  const inicio = Date.now();
+  try {
+    const env = loadEnv();
+    const log = createLogger();
+    const motivo = await startWorker(env, criarHandlers(env, log), log, janela);
+    return { resultado: "concluida", motivo: motivo ?? "prazo", duracaoMs: Date.now() - inicio };
+  } finally {
+    janelaEmAndamento = false;
+  }
+}
+
+// tsx roda este arquivo como entrypoint direto. Importado pela rota worker-tick, não roda.
+if (EH_ENTRADA) main().catch((err: unknown) => {
   process.stderr.write(`boot falhou: ${errMsg(err)}\n`);
   Sentry.captureException(err);
   // `captureException` só enfileira — sem o flush, o `process.exit` teria boa

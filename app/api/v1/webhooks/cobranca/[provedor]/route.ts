@@ -22,7 +22,7 @@ import { segredoDoWebhook } from "@/lib/cobranca/configuracao";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { adaptador } from "@/lib/cobranca/provedores";
 import type { SinalDoWebhook } from "@/lib/cobranca/provedores/contrato";
-import { PROVEDORES_DE_COBRANCA, type ProvedorDeCobranca } from "@/lib/cobranca/vocabulario";
+import { PROVEDORES_ATIVOS, type ProvedorAtivo } from "@/lib/cobranca/vocabulario";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest, { params }: Rota) {
   const requestId = randomUUID();
   const naoExiste = () => fail("not_found", "Not found", 404, { requestId });
   const { provedor: bruto } = await params;
-  const provedor = PROVEDORES_DE_COBRANCA.find((p) => p === bruto);
+  const provedor = PROVEDORES_ATIVOS.find((p) => p === bruto);
   if (!provedor) return naoExiste();
   const admin = createAdminClient();
   if (!(await moduloLigado(admin, "cobranca"))) return naoExiste();
@@ -198,7 +198,7 @@ function motivoDaRecusa(corpo: string): "corpo_vazio" | "corpo_malformado" | "as
 /** Grava o ponteiro, ou devolve a linha que já existia (o 23505 do índice de cobrança). */
 async function gravarPonteiro(
   admin: SupabaseClient,
-  provedor: ProvedorDeCobranca,
+  provedor: ProvedorAtivo,
   sinal: SinalDoWebhook,
   assinatura: string | null,
   falha?: string,

@@ -12,8 +12,8 @@
 Um módulo opcional com dados próprios — o primeiro é a comanda do financeiro — precisa de
 tabelas. Hoje só existe um caminho para uma tabela chegar a quem instala: migration + apêndice
 idempotente no `supabase/baseline.sql` + linha no MANIFEST. O kit aplica o `baseline.sql`
-**inteiro**, na instalação e em toda atualização (`hostgator-setup-kit/install.sh:1820`,
-`update.sh:144-156`); não existe seletor por módulo. Resultado: toda instalação recebe as tabelas
+**inteiro**, na instalação e em toda atualização (hostgator-setup-kit/install.sh (removed),
+update.sh (removed)); não existe seletor por módulo. Resultado: toda instalação recebe as tabelas
 de todo módulo, inclusive quem nunca vai usá-lo.
 
 O dono do produto fixou três condições:
@@ -49,7 +49,7 @@ sim **quem as cria e quando**.
 | Desativar e remover **preservam dados**; apagar é outra ação | Doutrina de extensões, não-negociável 7 |
 | Toda tabela criada em `public` depois do baseline nasce com permissão total para `anon`, `authenticated` e `service_role` | `baseline.sql:4887-4890` (`ALTER DEFAULT PRIVILEGES`) |
 | Tabela criada depois que o baseline foi aplicado não recebe, sozinha, as proteções por tabela que o baseline aplica ao catálogo | leitura do `baseline.sql` e Postgres 17 descartável |
-| O kit engole como "inofensivo" todo erro com "already exists" ao reaplicar o baseline | `update.sh:155-172` |
+| O kit engole como "inofensivo" todo erro com "already exists" ao reaplicar o baseline | update.sh (removed) |
 | Dentro de uma função, um comando que falha desfaz a função inteira | Postgres 17 descartável |
 | A varredura de RLS, a de `security definer` e a da cascata de LGPD leem o catálogo de um banco montado só com o baseline | `tests/invariants/rls-completude-varredura.test.ts`, `hardening-definer-varredura.test.ts`, `lgpd-cascata-alcanca-quem-guarda-pessoa.test.ts` |
 | Nenhuma função `security definer` do produto faz DDL hoje | `baseline.sql`, varredura por `execute` + `create table` |
@@ -142,7 +142,7 @@ porque:
 - **Não é a separação de DDL que sustenta o argumento.** A conexão de dono do banco
   (`SUPABASE_DB_ADMIN_URL`) **chega aos contêineres** quando declarada — o `docker-compose.prod.yml`
   entrega o `.env` inteiro ao app e ao worker —, e o que existe hoje é um gate que proíbe o código do
-  app de usá-la (`tests/unit/env-ddl-fora-do-app.test.ts`). O argumento desta decisão é o anterior:
+  app de usá-la (tests/unit/env-ddl-fora-do-app.test.ts (removed)). O argumento desta decisão é o anterior:
   a provisionadora não dá ao app nenhuma DDL que ele possa escolher.
   *Nota de 2026-09-25:* desde o #1680 o `docker-compose.prod.yml` sobrescreve a chave com vazio em
   todo serviço com `env_file` (app, worker e voice-agent), e o mesmo teste vigia isso. O argumento

@@ -114,18 +114,18 @@ tabela do §0: medir em **Settings → Usage**, limpar o que dá (§0.4), ou sub
 |---|---|---|---|
 | 1 | **Limpar** o que o repo já poda | banco (§4.1/§4.2) e mídia de `whatsapp-media` (abaixo) | espaço não volta ao disco na hora (§4.3); não toca os outros buckets |
 | 2 | **Subir de plano** | as cotas do provedor, sem mexer na instalação | não é deste repo: preço e cotas mudam no provedor (§6) |
-| 3 | **Autohospedar** o Supabase | a cota deixa de existir; o custo vira a VPS | instalação nova é um comando; migração com dados é à mão, pelo [runbook de migração](migrar-para-supabase-local.md) |
+| 3 | **Autohospedar** o Supabase | a cota deixa de existir; o custo vira a VPS | instalação nova é um comando; migração com dados é à mão, pelo runbook de migração (removed) |
 
 **1. Limpar — custo zero, e o que exatamente sai.** O cron `data-retention` roda às 04h40
-(`docker/scheduler/entrypoint.sh:184`) e poda as tabelas que crescem sozinhas; o que ele apaga e as
+(docker/scheduler/entrypoint.sh (removed)) e poda as tabelas que crescem sozinhas; o que ele apaga e as
 alavancas (`JOB_QUEUE_RETENTION_DAYS`, `AUDIT_LOG_RETENTION_DAYS`, as de telemetria de IA) estão em
 §4.1 e §4.2. Para o storage há dois crons, e eles trabalham em par:
 
-- `media-retention`, às 05h20 (`docker/scheduler/entrypoint.sh:188`), enfileira o arquivo de mensagem
+- `media-retention`, às 05h20 (docker/scheduler/entrypoint.sh (removed)), enfileira o arquivo de mensagem
   mais velho que `organizations.media_retention_days` — padrão **365** dias, piso **30**
   (`supabase/migrations/20260926200200_0432_poda_de_midia.sql:35`) — e o órfão de conversa apagada;
   a rodada enfileira até 10 mil arquivos (`app/api/v1/cron/media-retention/route.ts:39-41`);
-- `storage-redaction`, a cada 5 minutos (`docker/scheduler/entrypoint.sh:65`), drena essa fila pelo
+- `storage-redaction`, a cada 5 minutos (docker/scheduler/entrypoint.sh (removed)), drena essa fila pelo
   Storage API.
 
 **O limite dessa limpeza:** a poda de mídia só toca o bucket `whatsapp-media`
@@ -142,17 +142,17 @@ do provedor, não deste repo: confira na página de preços dele antes de contar
 **3. Autohospedar o Supabase.** Para instalação **nova** o caminho é o do próprio guia de setup —
 `ubuntu-local-installer.sh` sobe Supabase local em Docker (PostgreSQL com `pgvector`, Auth, PostgREST,
 Storage e Realtime) — `docs/SETUP.md:11-25`. Na VPS, o kit tem o modo single-server, descrito em
-`.claude/skills/deskcomm-instalar/references/supabase-local.md`.
+.claude/skills/deskcomm-instalar/references/supabase-local.md (removed).
 
 Para quem **já tem dados no Supabase da nuvem**, não rode o `install-single-server.sh` por cima
 (ele grava um dono novo e roda o `install.sh`; com o schema aplicado, o `restore.sh` recusa o
 backup). O passo a passo da migração com dados está em
-[`docs/runbooks/migrar-para-supabase-local.md`](migrar-para-supabase-local.md): subir o Supabase
+docs/runbooks/migrar-para-supabase-local.md (removed) (removed): subir o Supabase
 local sem o `install.sh`, trocar as chaves do `.env`, restaurar o backup, religar o CRM com o
 overlay, subir os anexos que estão no Storage da nuvem e voltar atrás se algo der errado.
 
 Ele é manual. O `backup.sh` de uma instalação na nuvem não leva os anexos (o `storage-*.tgz` só sai
-de uma instalação single-server, `hostgator-setup-kit/backup.sh:132-148`), então o runbook os baixa
+de uma instalação single-server, hostgator-setup-kit/backup.sh (removed)), então o runbook os baixa
 com o Supabase CLI e os sobe pela API do Storage local. **Não existe migração automática neste
 repositório**: são passos à mão, com uma janela em que o CRM fica parado, e todo mundo precisa
 entrar de novo depois (as senhas continuam).
@@ -168,7 +168,7 @@ Tudo abaixo roda **na VPS, por SSH**, de dentro da pasta da instalação, e o
 `psql` é o do contêiner: a VPS instalada pelo kit não traz cliente de Postgres
 no host. Rode este bloco uma vez na sessão e os comandos seguintes funcionam
 copiando e colando. O porquê de cada linha está em
-[`rodar-sql-na-vps.md`](./rodar-sql-na-vps.md).
+`rodar-sql-na-vps.md` (removed).
 
 ```bash
 P="$(find /root /opt /home /var/www -maxdepth 4 -name docker-compose.prod.yml 2>/dev/null | head -1)"
@@ -244,7 +244,7 @@ docker compose -f docker-compose.prod.yml --env-file .env up -d worker
 ```
 
 (Numa VPS com proxy reverso próprio, o `up -d` do serviço `app` leva os **dois**
-arquivos de compose — ver `docs/runbooks/deploy.md`. Para o `worker` não há
+arquivos de compose — ver docs/runbooks/deploy.md (removed). Para o `worker` não há
 labels de roteamento, então esta linha basta.)
 
 ## 3. O que o worker ocioso custa hoje
@@ -460,7 +460,7 @@ O que produz essas chamadas, na ordem em que costuma aparecer:
   **#2235**, ~62% das chamadas `service_role` ao PostgREST eram da `event_log`.
   Desde a #2235 a linha do host é **vigia**: roda de 15 em 15 minutos e só
   dispara o dreno quando o contêiner `scheduler` desta instalação não está de pé
-  (`hostgator-setup-kit/drain-watchdog.sh`). Instalação saudável: ~4 chamadas por
+  (hostgator-setup-kit/drain-watchdog.sh (removed)). Instalação saudável: ~4 chamadas por
   hora em vez de 60, e a redundância continua existindo para o dia em que o
   scheduler cair. Se o seu número não caiu, confira as DUAS entradas antes de
   acusar o worker:

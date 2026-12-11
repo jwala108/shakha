@@ -6,7 +6,7 @@ O caminho do produto é o self-host, e lá o agendador já vem junto: o serviço
 `scheduler` do compose bate cada rota na cadência do
 `docker/scheduler/entrypoint.sh` (follow-up, dreno, dispatcher, agenda…). Esse
 crontab é a **única** fonte de agendamento do produto, e
-`tests/unit/cron-routes-scheduled.test.ts` o mantém colado ao diretório
+tests/unit/cron-routes-scheduled.test.ts (removed) o mantém colado ao diretório
 `app/api/v1/cron/` nas duas direções: reprova rota de cron sem agendamento e
 agendamento apontando para rota que não existe.
 

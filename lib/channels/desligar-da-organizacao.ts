@@ -37,7 +37,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CHANNEL_PROVIDER_WAHA } from "@/lib/channels/capabilities";
 import { desfazerWebhookDoNumero } from "@/lib/channels/meta/webhook-override";
-import { getWahaClient } from "@/lib/waha/client";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 
 export type DesfechoDoDesligamento = "ok" | "falhou" | "nao_se_aplica";
@@ -144,18 +143,12 @@ export function inventarioDaLapide(linhas: CanalNaLapide[]): InventarioDeCanais 
 export async function desligarCanaisInventariados(
   inventario: InventarioDeCanais,
 ): Promise<CanalDesligado[]> {
-  const waha = getWahaClient();
   const saida: CanalDesligado[] = [];
   for (const canal of inventario.canais) {
     try {
       if (canal.provider === CHANNEL_PROVIDER_WAHA) {
-        if (!waha || !canal.wahaSessionName) {
-          saida.push({ id: canal.id, provedor: canal.provider, desfecho: "nao_se_aplica" });
-          continue;
-        }
-        await waha.logoutSession(canal.wahaSessionName);
-        await waha.deleteSession(canal.wahaSessionName);
-        saida.push({ id: canal.id, provedor: canal.provider, desfecho: "ok" });
+        // WAHA was removed: no transport left to disconnect.
+        saida.push({ id: canal.id, provedor: canal.provider, desfecho: "nao_se_aplica" });
       } else if (canal.meta) {
         if (!canal.meta.token) {
           saida.push({

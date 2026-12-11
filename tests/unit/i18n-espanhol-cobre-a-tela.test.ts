@@ -1099,12 +1099,6 @@ const DADO_DO_OPERADOR_CONGELADO: { arquivo: string; expressao: string; motivo: 
     motivo: "rótulo do par de aparências que já sai traduzido na construção (linhas 419-420)",
   },
   {
-    arquivo: "components/connections/CanalVozClient.tsx",
-    expressao: "fallback",
-    motivo:
-      "parâmetro fallback da função auxiliar errMsg (linha 37), texto de erro repassado por quem a chama",
-  },
-  {
     arquivo: "components/connections/ConnectionsClient.tsx",
     expressao: "fallback",
     motivo:

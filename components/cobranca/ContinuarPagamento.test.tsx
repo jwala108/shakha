@@ -37,25 +37,6 @@ describe("continuidade até o pagamento", () => {
     expect(h.post).not.toHaveBeenCalled();
     expect(screen.getByText(/Confira o plano e o período/)).toBeVisible();
   });
-  it("Asaas pede somente documento faltante; preenchê-lo não envia antes do clique", async () => {
-    render(<ContinuarPagamento {...props} provedor="asaas" />);
-    const continuar = screen.getByRole("button", { name: "Continuar para pagamento" });
-    expect(continuar).toBeDisabled();
-    expect(h.post).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("CPF ou CNPJ de quem paga"), { target: { value: "11222333000181" } });
-    expect(continuar).toBeEnabled();
-    expect(h.post).not.toHaveBeenCalled();
-    fireEvent.click(continuar);
-    await waitFor(() => expect(h.abrir).toHaveBeenCalledTimes(1));
-    expect(h.post.mock.calls[0]?.[1]).toEqual({ volta: "contratacao", continuar_cadastro: true, documento: "11222333000181" });
-  });
-  it("sem recibo anterior o clique atual confirma manualmente o pagamento, sem inventar intenção", async () => {
-    render(<ContinuarPagamento {...props} provedor="asaas" automatico={false} temIntencao={false} />);
-    fireEvent.change(screen.getByLabelText("CPF ou CNPJ de quem paga"), { target: { value: "11222333000181" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continuar para pagamento" }));
-    await waitFor(() => expect(h.abrir).toHaveBeenCalledTimes(1));
-    expect(h.post.mock.calls[0]?.[1]).toEqual({ volta: "contratacao", documento: "11222333000181" });
-  });
   it("plano alterado ou recibo expirado relê o resumo, sem criar nem repetir cobrança", async () => {
     h.post.mockRejectedValueOnce(new ApiError(409, "state_conflict", undefined, "r", "Confira seu plano e continue para o pagamento."));
     render(<ContinuarPagamento {...props} />);

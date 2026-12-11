@@ -4,7 +4,6 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { enrichCompanyFromBrasilApi } from "@/lib/crm-b2b/enrich";
 import {
   MENSAGEM_DE_CNPJ_INVALIDO,
   normalizeCnpj,
@@ -31,6 +30,7 @@ export interface ProcessImportOpts {
   userId: string | null;
   sheet: SheetMatrix;
   mapping: Partial<Record<MappingField, string>>;
+  /** Ignorado: a consulta de CNPJ à BrasilAPI foi removida. Mantido para não quebrar chamadores. */
   enrichCompanies?: boolean;
   /**
    * O veredito da PRÉVIA por linha (A23, #4888), indexado pelo número da linha na
@@ -58,7 +58,6 @@ export async function processCompaniesPeopleImport(
   opts: ProcessImportOpts,
 ): Promise<ProcessImportResult> {
   const { organizationId, batchId, userId, sheet, mapping } = opts;
-  const enrich = opts.enrichCompanies !== false;
 
   await supabase
     .from("import_batches")
@@ -82,7 +81,6 @@ export async function processCompaniesPeopleImport(
 
   const companyByKey = new Map<CompanyCacheKey, string>();
   const personByKey = new Map<PersonCacheKey, PessoaDoLote>();
-  const companiesToEnrich = new Set<string>();
 
   let successful = 0;
   let failed = 0;
@@ -140,7 +138,6 @@ export async function processCompaniesPeopleImport(
         mapped,
         companyByKey,
         personByKey,
-        companiesToEnrich,
         tagDeContatoNovo,
       });
 
@@ -175,19 +172,6 @@ export async function processCompaniesPeopleImport(
     }
   }
 
-  if (enrich && companiesToEnrich.size > 0) {
-    // Não bloqueia o lote: falha de enriquecimento fica no status da empresa.
-    // UMA consulta por vez: disparar todas juntas mandava até 2.000 pedidos
-    // simultâneos à BrasilAPI, que é pública e limita por origem.
-    // ponytail: fila em memória do processo; um worker em event_log se o
-    // reinício no meio do lote (empresa presa em `pending`) aparecer medido.
-    void (async () => {
-      for (const companyId of companiesToEnrich) {
-        await enrichCompanyFromBrasilApi(supabase, { organizationId, companyId });
-      }
-    })();
-  }
-
   const processed = successful + failed + conflict;
   await supabase
     .from("import_batches")
@@ -219,7 +203,6 @@ async function processOneRow(
     mapped: Record<MappingField, string>;
     companyByKey: Map<string, string>;
     personByKey: Map<PersonCacheKey, PessoaDoLote>;
-    companiesToEnrich: Set<string>;
     /** A31: a etiqueta que o contato CRIADO recebe no INSERT (`null` = opção desligada). */
     tagDeContatoNovo: string | null;
   },
@@ -296,7 +279,6 @@ async function processOneRow(
           };
         }
         companyId = created.id as string;
-        ctx.companiesToEnrich.add(companyId);
       }
       ctx.companyByKey.set(cacheKey, companyId);
     } else {

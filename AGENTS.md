@@ -115,7 +115,6 @@ Contrato completo em [`docs/specs/07-spec-events-workers.md`](docs/specs/07-spec
 | `workers/`              | Workers de `event_log` + crons                                                                                  |
 | `components/`, `hooks/` | React compartilhado; convenções nos README de cada pasta                                                        |
 | `supabase/migrations/`  | Schema versionado (`MANIFEST.md` = histórico); `supabase/baseline.sql` é o que o self-host aplica              |
-| `hostgator-setup-kit/`  | Kit de instalação/atualização da VPS (`install.sh`, `update.sh`, `diagnostico.sh`, `healthcheck.sh`)            |
 | `scripts/`              | CLIs de operação e QA — ver `scripts/README.md`                                                                 |
 | `tests/`                | `unit/`, `invariants/`, `e2e/`, `shell/`, `journeys/`, `fixtures/`                                              |
 | `docs/`                 | Doutrina, PRDs, specs, regras de negócio, runbooks, design system — entrada em `docs/index.md`                  |
@@ -140,7 +139,6 @@ pnpm typecheck        # tsc --noEmit -p tsconfig.typecheck.json
 pnpm test:unit        # vitest run — EXCLUI tests/e2e, tests/invariants, tests/journeys
 pnpm test:db          # invariantes de banco + gate do baseline (PRECISA de Docker)
 pnpm test:e2e         # Playwright (PRECISA de app buildado + .env.e2e)
-pnpm test:shell       # scripts do kit self-host (bash)
 pnpm gov:verify       # typecheck + lint + lint:channels + lint:role-rank + test:unit
 ```
 
@@ -153,13 +151,12 @@ pnpm test:db tests/invariants/x.test.ts     # um invariante (o script repassa os
 pnpm playwright test tests/e2e/x.spec.ts    # uma spec e2e
 ```
 
-⚠️ **`pnpm gov:verify` não cobre tudo.** Ele omite `test:db`, `test:e2e` **e** `test:shell`.
+⚠️ **`pnpm gov:verify` não cobre tudo.** Ele omite `test:db`, `test:e2e` .
 Se a mudança toca schema/RLS/tabela tenant-aware, rode `pnpm test:db`. Se toca UI ou fluxo de
-usuário, rode `pnpm test:e2e` com evidência visual. Se toca `Dockerfile*`, `docker-compose*` ou
-`hostgator-setup-kit/`, rode `pnpm test:shell` — é o único gate que exercita o kit.
+usuário, rode `pnpm test:e2e` com evidência visual. 
 
 **O que o CI cobre.** `.github/workflows/ci.yml`: `verify` = os passos do job, na ordem —
-typecheck, lint, `lint:channels`, `test:unit` e `test:shell` hoje, e `pnpm lint` sozinho **não**
+typecheck, lint, `lint:channels`, `test:unit` hoje, e `pnpm lint` sozinho **não**
 cobre os dois últimos (liste em vez de acreditar nesta linha:
 `awk '/^  verify:/,/^  invariants-majors:/' .github/workflows/ci.yml | grep -A1 'name:'`);
 `invariants` = fachada sobre a matriz `invariants-majors`, que roda `pnpm test:db` (isolamento
@@ -192,7 +189,7 @@ git show origin/main:.github/workflows/e2e.yml | grep -A4 'FORA_DO_CI:'
 
 O repositório embute guias em `.agents/skills/` (lidos por Codex, Cursor, OpenCode, Antigravity;
 o Claude Code lê o espelho em `.claude/skills/`). Carregue o guia quando o pedido casar, mesmo que
-a pessoa não saiba que ele existe — `tests/unit/skills-embutidas.test.ts` exige que este arquivo
+a pessoa não saiba que ele existe — tests/unit/skills-embutidas.test.ts (removed) exige que este arquivo
 cite cada um:
 
 **Os cinco são checks obrigatórios** na branch protection da `main` — medido em 2026-08-14 @ `741c4ec8` (o comando exige permissão de **admin** no repositório: com token de contribuidor ele devolve `404`, medido em 2026-09-13):
@@ -282,38 +279,6 @@ o controlador (`organizations.legal_name`) e o DPO.
 - **`lib/auth/public-paths.ts`** — adicionar path aqui remove a checagem de auth de borda.
   Só com guard próprio dentro da rota.
 - **`.env*`** — não abra, não copie valor, não logue. Só `.env.example` é template.
-- **`docker-compose.traefik.yml`** — numa VPS que já tem proxy reverso próprio
-  (Hostinger, Coolify, Dokploy…), é o único lugar que dá ao contêiner `app` as labels
-  de roteamento. Todo `up -d` leva os **dois** arquivos de compose:
-**Anti-patterns proibidos** — string que deveria ser FK (lista `uuid[]` pequena, lida junto com a
-linha e conferida no handler é exceção escrita em `CLAUDE.md`, seção Modelagem); duplicação sem source of truth declarado;
-feature nomeando um provider de canal (gate `pnpm lint:channels`); tela nova sem porta declarada em
-`lib/navigation/registry.ts` (gate `tests/unit/navegacao-completude.test.ts`); `getSession()` no
-server; segredo em query string; `throw` cru na borda da API.
-
-## Important Files
-
-| Arquivo                                    | Por quê                                                                      |
-| ------------------------------------------ | ---------------------------------------------------------------------------- |
-| `proxy.ts`                                 | Middleware de borda do Next 16: auth, `X-Request-Id`, impersonation          |
-| `lib/api/wrappers.ts`                      | `ok()` / `fail()` — formato de resposta e `X-Request-Id`                     |
-| `lib/api/errors.ts`                        | Catálogo de códigos de erro                                                  |
-| `lib/auth/require-role.ts`                 | `requireRole()` — guard canônico de RBAC                                     |
-| `lib/auth/server.ts`                       | `loadAuthUser()`, `resolveActiveOrg()` — sessão e org ativa                  |
-| `lib/auth/public-paths.ts`                 | Allowlist de paths sem auth de borda (só com guard próprio dentro da rota)   |
-| `lib/supabase/admin.ts`                    | Service role — **bypassa RLS**                                               |
-| `lib/logger.ts`, `lib/env.ts`              | Log estruturado; contrato de env vars validado por Zod                       |
-| `lib/audit/index.ts`                       | `audit()` — trilha de auditoria                                              |
-| `lib/database.types.ts`                    | **Gerado** do schema — não edite à mão                                       |
-| `supabase/baseline.sql`                    | O que o `install.sh`/`update.sh` aplicam — toda mudança de schema entra aqui |
-| `workers/agent-worker/main.ts`             | Entry point do worker de agente                                              |
-| `docker-compose.prod.yml`                  | Topologia de produção (imagens publicadas)                                   |
-| `docker-compose.traefik.yml`               | Labels de roteamento para VPS que já tem proxy próprio                       |
-| `docker-compose.cloudflared.yml`           | Cloudflare Tunnel (VPS atrás de NAT): sobe `cloudflared`, desliga o Caddy    |
-| `instrumentation.ts`, `sentry.*.config.ts` | Boot de observabilidade                                                      |
-
-## Runtime/Tooling Preferences
-
 - **Node ≥ 22** (`engines`, `.nvmrc` = 22; os workflows fixam `node-version: 22`). Gerenciador:
   **pnpm 9.15.9** (`packageManager`). Não use npm/yarn.
 - **TypeScript estrito** via `tsconfig.typecheck.json`; `strict`, `noUncheckedIndexedAccess`,
@@ -324,25 +289,7 @@ server; segredo em query string; `throw` cru na borda da API.
 - **Tailwind 4** — configuração em CSS (`app/globals.css`), não em `tailwind.config.js`.
 - **Sentry** — coleta restrita (`dataCollection`) + scrub num ponto só, `lib/sentry/privacidade.ts`,
   provado pelo envelope do SDK em `privacidade.sdk.test.ts`; `tunnelRoute: "/monitoring"` evita ad-blocker.
-- **Packaging (não-negociável; lei em [`docs/doctrine/packaging.md`](docs/doctrine/packaging.md))** —
-  nenhum serviço de `docker-compose.prod.yml` constrói na máquina do cliente: todo serviço declara
-  `image:` de imagem publicada, e `build:` existe só ao lado, como escape. Serviço `build:`-only é
-  pulado por `docker compose pull` e **nunca é atualizado**. Publicação é ato do CI
-  (`.github/workflows/publish-image.yml`), nunca da sua máquina. Instalação aponta para número de
-  versão; `latest` significa topo da `main`, a última release é `stable`. Dependência upstream é
-  referenciada com tag fixa, nunca republicada (WAHA é licenciado). Bump de versão não pode exigir
-  edição manual de arquivo na VPS.
-- **Deploy em VPS com proxy próprio** — todo `up -d` leva os **dois** arquivos de compose:
-  `docker compose -f docker-compose.prod.yml -f docker-compose.traefik.yml --env-file .env up -d app`.
-  Esquecer o segundo `-f` recria o contêiner sem labels: o domínio inteiro responde `404` com o
-  contêiner `healthy` (o healthcheck é um probe TCP interno). Runbook:
-  [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md).
-- **VPS atrás de NAT** — `REVERSE_PROXY=cloudflared` entra o
-  `docker-compose.cloudflared.yml`: desliga o Caddy e sobe o `cloudflared` (túnel
-  *remotely-managed*, só `CLOUDFLARE_TUNNEL_TOKEN` no `.env`; rotas no painel da Cloudflare).
-  Sem porta publicada. O webhook global do WAHA perde o 403 do Caddy; quem recusa o que chega
-  pela borda é o próprio app (`chegouPelaBorda`). Não é suportado no single-server (o instalador recusa). Ver
-  `docs/runbooks/deploy.md` §5.
+- **Deployment** — Vercel + Supabase only (no Docker, VPS, Redis, worker or scheduler container). Scheduled jobs are `pg_cron` + `pg_net` (migration 9682). See [`docs/runbooks/vercel-supabase.md`](docs/runbooks/vercel-supabase.md).
 - **Env vars** — nova variável entra em `.env.example` **e** em `lib/env.ts`. Nunca leia nem logue
   valor de `.env*`; só `.env.example` é template. Segredo/token só em header, nunca em query string.
 - **Gerados — não edite** — `lib/database.types.ts`, `graphify-out/`, `pnpm-lock.yaml`, `.next/`.
@@ -494,21 +441,9 @@ itens envelhecem em ritmos diferentes, e o cabeçalho passava a mentir por todos
   (`lib/ai/decisao/pedidos.ts`) só é perguntado onde ela disse não, e nunca bloqueia ninguém — no
   máximo abre um aviso na Central ("Avisar a equipe").
 
-## Packaging — se você tocou `Dockerfile*`, `docker-compose*.yml` ou `hostgator-setup-kit/`
+## Deployment
 
-Lei completa em [`docs/doctrine/packaging.md`](docs/doctrine/packaging.md). O não-negociável:
-
-- **Nenhum serviço de `docker-compose.prod.yml` constrói na máquina do cliente.** Todo serviço
-  declara `image:` de uma imagem publicada; `build:` só existe **ao lado**, como escape.
-  Serviço `build:`-only é pulado por `docker compose pull` e imune a `up -d` sem `--build` —
-  ele não é só caro de instalar, ele **nunca é atualizado**.
-- **Publicação é ato do CI**, nunca da sua máquina: as imagens publicadas atendem linux/amd64 e linux/arm64.
-- **Instalação de cliente aponta para número de versão**, nunca para tag móvel. Aqui `latest`
-  significa **topo da `main`**, não última release — quem quer a última release usa `stable`.
-- **Dependência upstream é referenciada com tag fixa, nunca republicada** (WAHA é licenciado).
-- **Bump de versão não pode exigir que o operador da VPS edite arquivo à mão.**
-
-`pnpm test:shell` é o único gate que exercita o kit. Rode-o.
+Vercel + Supabase only; the Docker/VPS kit was removed. See `docs/runbooks/vercel-supabase.md`.
 
 ## Extensões — se sua mudança muda comportamento
 
@@ -541,7 +476,7 @@ regra de packaging acima se mudou o artefato que o self-hoster instala.
 
 O repositório embute guias em `.agents/skills/` — lidos por Codex, Cursor, OpenCode e
 Antigravity; o Claude Code lê o espelho em `.claude/skills/` (`pnpm skills:sync` regrava, e
-`tests/unit/skills-embutidas.test.ts` reprova divergência). Carregue o guia quando o pedido
+tests/unit/skills-embutidas.test.ts (removed) reprova divergência). Carregue o guia quando o pedido
 casar, mesmo que a pessoa não saiba que ele existe. Fora de um clone (ou num clone antigo),
 `bash scripts/instalar-guias.sh` liga os guias nas pastas globais dos cinco CLIs:
 

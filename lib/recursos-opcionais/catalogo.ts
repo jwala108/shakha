@@ -61,13 +61,6 @@ export interface FontesDeEstado {
   settings: Record<string, unknown> | null;
   /** Detecção dos recursos do servidor, por `id`. Ausente/`null` = não detectado. */
   servidor: Readonly<Record<string, boolean | null>>;
-  /**
-   * A telefonia está em uso NESTA organização (#1290) — o mesmo sinal que decide
-   * o item Chamadas no menu (`lib/telefonia/em-uso.ts`): o tronco SIP salvo.
-   * `null` = não lido. Booleano porque a leitura compartilhada falha fechada e
-   * não distingue "desligada" de "não li" — igual a `modulosLigados()`.
-   */
-  telefonia: boolean | null;
 }
 
 export interface RecursoOpcional {
@@ -374,17 +367,6 @@ const DO_SERVIDOR: RecursoOpcional[] = [
     ler: peloServidor("graph_parceiro"),
   },
   {
-    id: "voz_whatsapp",
-    nome: "Chamada de voz pelo WhatsApp",
-    oQueFaz: "Fazer e receber chamada de voz pelo número. Depois, cada empresa aceita o risco e liga.",
-    nivel: "servidor",
-    padrao: "desligado",
-    quemDecide: "dono_do_servidor",
-    href: null,
-    comoLigar: "No arquivo de ambiente, WACALLS_API_BASE_URL e WACALLS_API_TOKEN, e voz em COMPOSE_PROFILES.",
-    ler: peloServidor("voz_whatsapp"),
-  },
-  {
     // Entra aqui pelo review do #2441: a feature passa a ser visível ao dono
     // do servidor do mesmo jeito que a voz — `JITSI_SERVER_URL` no `.env`,
     // liga ou não, sem rebuild. A linha existe mesmo o teste não cobrando
@@ -402,17 +384,6 @@ const DO_SERVIDOR: RecursoOpcional[] = [
     comoLigar:
       "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://meet.jit.si). Vazio = o botão Vídeo não aparece.",
     ler: peloServidor("videochamada_jitsi"),
-  },
-  {
-    id: "telefonia_sip",
-    nome: "Telefonia por SIP",
-    oQueFaz: "Atender e ligar por telefone de verdade, com agente de voz.",
-    nivel: "servidor",
-    padrao: "desligado",
-    quemDecide: "dono_do_servidor",
-    href: null,
-    comoLigar: "No servidor, telefonia em COMPOSE_PROFILES e os arquivos do Asterisk. Este app não enxerga isso.",
-    ler: () => "nao_verificado",
   },
   {
     id: "nuvemshop",
@@ -688,15 +659,6 @@ const DA_EMPRESA: RecursoOpcional[] = [
     ler: peloSettings(bloqueioDeChamadasLigado),
   },
   {
-    id: "tronco_sip",
-    nome: "Tronco SIP",
-    oQueFaz: "As credenciais do provedor de telefonia da empresa, se o servidor tiver telefonia.",
-    nivel: "organizacao",
-    padrao: "desligado",
-    quemDecide: "admin",
-    href: "/app/settings/voip-trunk",
-  },
-  {
     id: "jev",
     nome: "Decisões rápidas por outro provedor",
     oQueFaz: "Uma segunda inteligência decide as partes rápidas do atendimento.",
@@ -757,25 +719,6 @@ const DA_EMPRESA: RecursoOpcional[] = [
     padrao: "desligado",
     quemDecide: "admin",
     href: "/app/extensions",
-  },
-  {
-    /**
-     * O par da empresa para a telefonia (#1290), no molde de
-     * `propostas_da_empresa`: `telefonia_sip` é o profile do servidor, que o app
-     * não lê; ESTA linha é o que a empresa fez — salvou o tronco em
-     * `/app/settings/voip-trunk`. É o mesmo sinal que o menu lê para mostrar (ou
-     * esconder) Chamadas: uma régua, dois lugares.
-     */
-    id: "telefonia_da_empresa",
-    nome: "Telefonia da empresa",
-    oQueFaz:
-      "Com o servidor preparado para telefonia, a empresa salva o tronco SIP da operadora e passa a ver as ligações em Chamadas.",
-    nivel: "organizacao",
-    padrao: "desligado",
-    quemDecide: "admin",
-    href: "/app/settings/voip-trunk",
-    capacidade: "telefonia",
-    ler: (f) => (f.telefonia === null ? "nao_lido" : f.telefonia ? "ligado" : "desligado"),
   },
   {
     // #4075 — não é chave que se liga: é a conta social conectada em Conexões.

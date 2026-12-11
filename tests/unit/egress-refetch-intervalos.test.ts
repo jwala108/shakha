@@ -16,15 +16,4 @@ describe("Intervalos de refetch e guardas contra consumo excessivo de egress (#2
     expect(conteudo).toMatch(/status === ["']dispatched["']/);
   });
 
-  it("backup.sh avisa sobre o egress sem tirar o backup diário do padrão", () => {
-    const conteudo = fs.readFileSync(
-      path.resolve(process.cwd(), "hostgator-setup-kit/backup.sh"),
-      "utf8",
-    );
-
-    expect(conteudo).toMatch(/egress/i);
-    expect(conteudo).toMatch(/Shared Pooler/);
-    // O cron recomendado continua diário (decisão do mantenedor no #4803).
-    expect(conteudo).toMatch(/crontab -e →\s+0 3 \* \* \*\s/);
-  });
 });

@@ -3,7 +3,7 @@
 > Lei sobre **o que se opera, o que se vende e o que permanece livre**. O produto deixa de ser
 > "um CRM com IA" e passa a ser **operação de agentes para empresas**, da qual o CRM é uma
 > função. Complementa [`versionamento.md`](./versionamento.md) (o que o número promete) e
-> [`packaging.md`](./packaging.md) (como o artefato chega ao disco do cliente).
+> `packaging.md` (removed) (como o artefato chega ao disco do cliente).
 >
 > **Por que este documento existe.** A tese já foi arquitetada neste repositório e nunca foi
 > decidida por escrito: o contrato de um runtime de agentes **externo** ("runtime de agentes de
@@ -42,11 +42,11 @@ operador de agentes (a régua é a pergunta da brecha "Faturamento e planos", §
 gerenciado, atualizações, pacotes de agente, avaliação por cliente e SLA.
 
 **Invariante 2.** Nada que o cliente precise para **operar sozinho** pode ficar atrás de
-pagamento. Existe um caminho self-host que funciona ponta a ponta (`hostgator-setup-kit/install.sh`)
+pagamento. Existe um caminho self-host que funciona ponta a ponta (hostgator-setup-kit/install.sh (removed))
 e ele nunca é sabotado — a mesma regra de ouro que já vale para a parceria de infraestrutura.
 
 **Invariante 3.** Nenhum serviço de produção constrói na máquina do cliente, e a atualização
-nunca exige edição manual de arquivo. Vale integralmente a lei de [`packaging.md`](./packaging.md).
+nunca exige edição manual de arquivo. Vale integralmente a lei de `packaging.md` (removed).
 
 **Consequência prática:** o projeto — mantenedor ou operador de agentes — cobrar por licença ou por
 assento **contraria** a promessa MIT escrita em `VISION.md` e exigiria reescrever a identidade do

@@ -243,7 +243,6 @@ const CARREGA = {
   tasks: () => import("@/app/api/v1/tasks/route"),
   "tasks/[id]": () => import("@/app/api/v1/tasks/[id]/route"),
   "demandas/[id]": () => import("@/app/api/v1/demandas/[id]/route"),
-  calls: () => import("@/app/api/v1/calls/route"),
 } as const;
 
 type Metodo = "GET" | "POST" | "PATCH" | "DELETE";
@@ -358,17 +357,6 @@ const ENCERRAR_DEMANDA: Caso = {
   status: 200,
   audita: true,
 };
-const LISTA_DE_CHAMADAS: Caso = {
-  rota: "calls",
-  metodo: "GET",
-  caminho: "/api/v1/calls",
-  linhas: LINHAS_DE_CHAMADAS,
-  papel: "manager",
-  escopo: "mcp:read",
-  recurso: "voice_calls",
-  status: 200,
-  colecao: { daA: CHAMADA_A, daB: CHAMADA_B },
-};
 
 const CASOS: readonly Caso[] = [
   LISTA_DE_TAREFAS,
@@ -377,7 +365,6 @@ const CASOS: readonly Caso[] = [
   APAGAR_TAREFA,
   PROXIMO_PASSO_DA_DEMANDA,
   ENCERRAR_DEMANDA,
-  LISTA_DE_CHAMADAS,
 ];
 
 // ─── Ferramentas do teste ───────────────────────────────────────────────────
@@ -802,43 +789,10 @@ describe("o ramo do token em tarefas, demandas e chamadas", () => {
     expect(chamada?.args).toMatchObject({ p_org: ORG_A, p_actor: PESSOA_DA_SESSAO });
   });
 
-  it("GET /api/v1/calls: as duas consultas (chamadas e contatos pessoais) filtram a organização do token", async () => {
-    const { res, texto, falso } = await comoToken(LISTA_DE_CHAMADAS);
-
-    expect(res.status, texto).toBe(200);
-    const tabelasTocadas = falso.cadeias.map((c) => c.tabela).sort();
-    expect(tabelasTocadas).toEqual(["contacts", "voice_calls"]);
-    for (const cadeia of falso.cadeias) {
-      expect(cadeia.filtros).toContainEqual(["organization_id", ORG_A]);
-    }
-  });
 });
 
 // ─── O método que FICA DE FORA ──────────────────────────────────────────────
 
-describe("o que segue só de sessão", () => {
-  it("POST /api/v1/calls: fica só de sessão", async () => {
-    // O caminho `/api/v1/calls` ganhou porta por causa do GET. O POST (originar
-    // ligação) continua com `requireRole`, que sem cookie recusa com 401.
-    vi.mocked(requireRole).mockResolvedValue({
-      ok: false,
-      response: new Response(null, { status: 401 }),
-    } as never);
-    const modulo = await CARREGA.calls();
-    const res = await modulo.POST(
-      new NextRequest("http://localhost/api/v1/calls", {
-        method: "POST",
-        headers: { ...AUTORIZACAO, "content-type": "application/json" },
-        body: JSON.stringify({ toNumber: "+5511999990000" }),
-      }),
-    );
-
-    expect(res.status).toBe(401);
-    expect(requireRole).toHaveBeenCalledWith("manager", expect.objectContaining({ resource: "voice_calls" }));
-    expect(validateBearerToken).not.toHaveBeenCalled();
-    expect(createAdminClient).not.toHaveBeenCalled();
-  });
-});
 
 // ─── A borda que nenhum teste de handler alcança: o proxy ───────────────────
 
@@ -860,7 +814,6 @@ describe("PUBLIC_PATHS — as portas de tarefas, demandas e chamadas", () => {
     `/api/v1/tasks/${UUID}`,
     `/api/v1/tasks/${UUID.toUpperCase()}`,
     `/api/v1/demandas/${UUID}`,
-    "/api/v1/calls",
   ])("libera %s para Bearer", (caminho) => {
     expect(isPublicPath(caminho)).toBe(true);
   });
@@ -874,9 +827,6 @@ describe("PUBLIC_PATHS — as portas de tarefas, demandas e chamadas", () => {
     `/api/v1/tasks/${UUID}/x`,
     `/api/v1/demandas/${UUID}/x`,
     "/api/v1/tasks/x/y",
-    "/api/v1/calls/x",
-    `/api/v1/calls/${UUID}`,
-    "/api/v1/calls/abc",
     // o pai de `demandas/[id]` não é rota
     "/api/v1/demandas",
   ])("não libera %s", (caminho) => {

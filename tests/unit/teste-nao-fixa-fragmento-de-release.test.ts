@@ -36,8 +36,6 @@ const PERMITIDOS: Record<string, string> = {
     "cria e apaga fragmentos num repositório git TEMPORÁRIO (mkdtemp) para exercitar o reconhecimento do corte",
   "tests/unit/pr-alcanca-o-e2e.test.ts":
     "o nome é só uma string numa lista de caminhos alterados, entrada da função pura que decide o e2e",
-  "tests/unit/pr-mexe-na-imagem.test.ts":
-    "o nome é só uma string numa lista de caminhos alterados, entrada da função pura que decide o build da imagem",
   "tests/unit/pr-mexe-no-piso-do-postgres.test.ts":
     "o nome é só uma string numa lista de caminhos alterados, entrada da função pura que decide a matriz do Postgres",
 };

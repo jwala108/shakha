@@ -5,16 +5,29 @@
 // mudar de casa.
 import type { SendMessageInput } from "@/lib/schemas";
 import type { FetchedMedia } from "@/lib/messaging/media/types";
-import type { OutboundMedia } from "@/lib/waha/media-send";
 import type { TemplateContract } from "@/lib/channels/meta/template-contract";
-import type { ContatoDoAparelho } from "@/lib/waha/client";
+
+export interface OutboundMedia {
+  url: string;
+  mime: string;
+  filename?: string | null;
+  caption?: string | null;
+}
+
+export interface ContatoDoAparelho {
+  id: string;
+  name: string | null;
+  pushname: string | null;
+  isMyContact: boolean | null;
+  isWAContact: boolean | null;
+  isMe: boolean | null;
+}
 import type { DefeitoDoNumero } from "./defeito-do-numero";
 
 // O tipo do contato do aparelho ATRAVESSA o seam como tipo só (o import some na
 // compilação), do mesmo jeito do `OutboundMedia` acima: quem fora daqui precisa
 // tipar a lista que o canal devolve importa DESTE módulo, não de `lib/waha/` —
 // e o lint de canal reprovaria o caminho.
-export type { OutboundMedia, ContatoDoAparelho };
 
 export type ChannelProvider =
   | "waha"

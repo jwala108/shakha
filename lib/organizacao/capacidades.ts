@@ -16,14 +16,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { redeSocialEmUso } from "@/lib/channels/social/em-uso";
 import { modulosLigados, type ModuloOpcional } from "@/lib/instalacao/modulos";
 import { logger } from "@/lib/logger";
-import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
 
 /**
- * `telefonia` entrou pela issue #1290: a tela Chamadas (`/app/calls`) aparecia no
- * menu de todo mundo e levava a uma tela vazia para quem nunca ligou o módulo.
- * Ela é uma capacidade da ORGANIZAÇÃO, com o mesmo desenho de `propostas` — não
- * uma segunda régua: o menu lê `capacidades_ligadas` e mais nada.
- *
  * `apresentacao_do_catalogo` (#3525): a sequência de texto, áudio e fotos que o
  * agente envia por produto. A seção da edição, as rotas e a ferramenta do agente
  * perguntam aqui. Desligar não apaga o que foi guardado, e o job que já gravou o
@@ -36,13 +30,13 @@ import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
  * `settings.catalogo.capacidade`.
  *
  * `rede_social` (#4075): a empresa conectou uma conta de rede social. Não é
- * chave que se liga: o sinal é a conexão (`lib/channels/social/em-uso.ts`), como
- * o tronco salvo é o da telefonia. Decide se o gatilho do comentário no
+ * chave que se liga: o sinal é a conexão (`lib/channels/social/em-uso.ts`).
+ *
+ * Decide se o gatilho do comentário no
  * Instagram aparece no editor de regras.
  */
 export const CAPACIDADES_DA_ORGANIZACAO = [
   "propostas",
-  "telefonia",
   "cadencias",
   "apresentacao_do_catalogo",
   "capacidade_do_produto",
@@ -63,7 +57,6 @@ export type CapacidadeDaOrganizacao = (typeof CAPACIDADES_DA_ORGANIZACAO)[number
  */
 const MODULO_DA_CAPACIDADE: Record<CapacidadeDaOrganizacao, ModuloOpcional | null> = {
   propostas: "propostas",
-  telefonia: null,
   cadencias: "cadencias",
   apresentacao_do_catalogo: null,
   capacidade_do_produto: null,
@@ -88,7 +81,6 @@ function objeto(v: unknown): Record<string, unknown> | null {
 export function capacidadesLigadas(
   settings: unknown,
   modulos: readonly ModuloOpcional[],
-  telefoniaEmUsoDaOrganizacao = false,
   redeSocialConectada = false,
 ): CapacidadeDaOrganizacao[] {
   const daEmpresa: CapacidadeDaOrganizacao[] = [];
@@ -101,7 +93,6 @@ export function capacidadesLigadas(
   // é o tronco salvo. Com o profile `telefonia` desligado no servidor a tela
   // também não funciona — mas esse estado o app não enxerga, e fingir que
   // enxerga seria pior que o defeito.
-  if (telefoniaEmUsoDaOrganizacao) daEmpresa.push("telefonia");
   const cadencias = objeto(objeto(settings)?.cadencias);
   const moduloDeCadencias = MODULO_DA_CAPACIDADE.cadencias;
   if (cadencias?.enabled === true && moduloDeCadencias && modulos.includes(moduloDeCadencias)) {
@@ -119,10 +110,9 @@ export async function capacidadesDaOrganizacao(
   organizationId: string,
 ): Promise<CapacidadeDaOrganizacao[]> {
   try {
-    const [{ data, error }, modulos, telefonia, redeSocial] = await Promise.all([
+    const [{ data, error }, modulos, redeSocial] = await Promise.all([
       db.from("organizations").select("settings").eq("id", organizationId).maybeSingle(),
       modulosLigados(db, organizationId),
-      telefoniaEmUso(db, organizationId),
       redeSocialEmUso(db, organizationId),
     ]);
     if (error) {
@@ -132,7 +122,7 @@ export async function capacidadesDaOrganizacao(
       });
       return [];
     }
-    return capacidadesLigadas((data as { settings?: unknown } | null)?.settings, modulos, telefonia, redeSocial);
+    return capacidadesLigadas((data as { settings?: unknown } | null)?.settings, modulos, redeSocial);
   } catch (erro) {
     logger.warn("capacidades da organização: leitura falhou — tratando todas como desligadas", {
       organization_id: organizationId,

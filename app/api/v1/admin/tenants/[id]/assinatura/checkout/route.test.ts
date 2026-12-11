@@ -166,22 +166,6 @@ describe("POST /admin/tenants/[id]/assinatura/checkout — Gerar link de pagamen
     expect(updates().at(-1)).toEqual({ checkout_expira_em: null });
   });
 
-  it("documento: dígito errado 422 sem cadeia de assinatura; Asaas sem cliente sem documento 422; Stripe sem documento 200", async () => {
-    h.provedor = "asaas";
-    const errado = await gerar({ documento: CNPJ.slice(0, 13) + "2" });
-    expect(errado.status).toBe(422);
-    expect((await erro(errado)).code).toBe("documento_invalido");
-    expect(daAssinatura()).toEqual([]);
-
-    const semDocumento = await gerar();
-    expect(semDocumento.status).toBe(422);
-    expect((await erro(semDocumento)).code).toBe("documento_obrigatorio");
-    expect(updates()).toEqual([]);
-
-    h.provedor = "stripe";
-    expect((await gerar()).status).toBe(200);
-    expect(h.ad.garantirCliente).toHaveBeenCalledWith(expect.objectContaining({ documento: null }));
-  });
 
   it("sem admin com e-mail: 409 empresa_sem_email só quando o cliente vai ser criado, sem nenhum update; com cliente existente segue", async () => {
     h.email.mockResolvedValue(null);

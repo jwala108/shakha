@@ -3,19 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/types";
 import type { HandlerCtx } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
-import {
-  createBrasilApiClient,
-  mapBrasilApiToCompanyFields,
-  type BrasilApiResult,
-} from "@/lib/brasil-api/client";
-import { enrichCompanyFromBrasilApi } from "@/lib/crm-b2b/enrich";
 import { formatCnpj, MENSAGEM_DE_CNPJ_INVALIDO, normalizeCnpj } from "@/lib/crm-b2b/normalize";
 import { companyCreateSchema, companyPatchSchema, type CompanyCreate } from "@/lib/crm-b2b/schemas";
 
 type SB = SupabaseClient;
-
-/** Cliente de consulta injetável — permite dublar a rota sem rede nem token. */
-type LookupClient = { lookupCnpj(normalizedCnpj: string): Promise<BrasilApiResult> };
 
 const SELECT =
   "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, enrichment_status, enriched_at, enrichment_error, created_by, created_at, updated_at";
@@ -182,13 +173,6 @@ export async function createCompanyHandler(
     requestId: ctx.requestId,
   });
 
-  if (body.enrich !== false && normalized) {
-    void enrichCompanyFromBrasilApi(supabase, {
-      organizationId: ctx.organization_id,
-      companyId: data.id,
-      cnpj: normalized,
-    });
-  }
 
   return data;
 }
@@ -233,81 +217,8 @@ export async function patchCompanyHandler(
     requestId: ctx.requestId,
   });
 
-  if (body.enrich && data.normalized_cnpj) {
-    void enrichCompanyFromBrasilApi(supabase, {
-      organizationId: ctx.organization_id,
-      companyId: id,
-      cnpj: data.normalized_cnpj as string,
-    });
-  }
 
   return data;
-}
-
-export async function enrichCompanyHandler(
-  supabase: SB,
-  ctx: HandlerCtx,
-  actorUserId: string | null,
-  id: string,
-) {
-  const result = await enrichCompanyFromBrasilApi(supabase, {
-    organizationId: ctx.organization_id,
-    companyId: id,
-  });
-  await audit({
-    organizationId: ctx.organization_id,
-    actorUserId,
-    actorApiTokenId: ctx.apiTokenId ?? null,
-    action: "companies.enriched",
-    resourceType: "companies",
-    resourceId: id,
-    requestId: ctx.requestId,
-    metadata: { status: result.status },
-  });
-  return getCompanyHandler(supabase, ctx, id);
-}
-
-/**
- * Consulta um CNPJ na BrasilAPI antes de criar (fluxo B2B: consulta → revisão →
- * criação). NÃO grava nada; devolve os campos públicos para a tela preencher.
- * O cliente é injetável para o teste dublar a rede.
- */
-export async function lookupCompanyCnpjHandler(
-  supabase: SB,
-  ctx: HandlerCtx,
-  raw: { cnpj?: unknown },
-  client: LookupClient = createBrasilApiClient(),
-) {
-  const cnpj = typeof raw?.cnpj === "string" ? raw.cnpj.trim() : "";
-  const normalized = normalizeCnpj(cnpj);
-  if (!normalized) err(ctx, 422, "validation_failed", MENSAGEM_DE_CNPJ_INVALIDO);
-
-  const { data: dup } = await supabase
-    .from("companies")
-    .select("id")
-    .eq("organization_id", ctx.organization_id)
-    .eq("normalized_cnpj", normalized)
-    .maybeSingle();
-
-  const result = await client.lookupCnpj(normalized);
-  if (!result.ok) {
-    // Recusa (403/429) ou falha da BrasilAPI não é "não encontrado", e a tela
-    // precisa distinguir. A dica NÃO afirma causa: a permanente (o User-Agent
-    // padrão do Node) foi consertada no cliente, e o que sobrar não foi medido.
-    const status = result.code === "not_found" ? 404 : 502;
-    const dica =
-      result.status === 403 || result.status === 429
-        ? `A BrasilAPI recusou a consulta (HTTP ${result.status}). Tente de novo em alguns minutos; se persistir, avise o suporte.`
-        : undefined;
-    err(ctx, status, result.code, result.message, dica ? { dica } : undefined);
-  }
-
-  return {
-    cnpj: formatCnpj(normalized),
-    normalized_cnpj: normalized,
-    already_registered: Boolean(dup),
-    fields: mapBrasilApiToCompanyFields(result.data),
-  };
 }
 
 export async function deleteCompanyHandler(

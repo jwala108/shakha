@@ -7,7 +7,7 @@ import { CHAVE_DAS_MENCOES } from "@/lib/messaging/mencoes-de-grupo";
 import { randomId } from "@/lib/random-id";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import type { Message } from "@/lib/types/messaging";
-import { TETO_DE_MIDIA_MS } from "@/lib/waha/teto-de-midia";
+import { TETO_DE_MIDIA_MS } from "@/lib/channels/wa/teto-de-midia";
 
 interface SendArgs {
   conversation_id: string;

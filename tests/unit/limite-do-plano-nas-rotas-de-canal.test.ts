@@ -16,8 +16,6 @@ const RAIZ = process.cwd();
 const ler = (arquivo: string) => readFileSync(join(RAIZ, arquivo), "utf8");
 
 const ROTAS = [
-  "app/api/v1/channel-sessions/route.ts",
-  "app/api/v1/onboarding/whatsapp/session/route.ts",
   // As duas portas do canal oficial (token colado e Embedded Signup) gravam por aqui.
   "lib/channels/meta/gravar-canal-oficial.ts",
   "app/api/v1/channels/partner/route.ts",
@@ -26,7 +24,7 @@ const ROTAS = [
 ] as const;
 
 /** Onde o erro do banco era EMBRULHADO antes de chegar à rota — e o número se perdia. */
-const EMBRULHAVAM = ["lib/channels/connect-waha.ts", "lib/channels/social/store.ts"] as const;
+const EMBRULHAVAM = ["lib/channels/social/store.ts"] as const;
 
 describe("o limite de números do plano chega à tela por toda porta", () => {
   it.each(ROTAS)("%s traduz a recusa do gatilho", (rota) => {

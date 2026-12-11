@@ -9,7 +9,7 @@ Siga na ordem. Cada etapa aponta para o guia que a cobre.
 | # | Etapa | Guia |
 |---|---|---|
 | 1 | Entender o modelo: uma instalação, várias empresas | [abaixo](#1-o-modelo) |
-| 2 | Contratar a VPS, instalar o Coolify, o CRM e o banco | [`coolify.md`](coolify.md) |
+| 2 | Contratar a VPS, instalar o Coolify, o CRM e o banco | coolify.md (removed) (removed) |
 | 3 | Primeiro dia de dono: marca, cadastro, e-mail | [abaixo](#3-primeiro-dia-de-dono) |
 | 4 | Criar e entregar o primeiro cliente | [abaixo](#4-o-primeiro-cliente) |
 | 5 | Cobrar: planos, Stripe ou Asaas, régua de atraso | [`cobranca.md`](cobranca.md) |
@@ -41,7 +41,7 @@ login, ou quando ele não pode cair junto com os outros.
 
 ## 2. A instalação
 
-Siga [`coolify.md`](coolify.md). Ele instala o Coolify (o painel que publica o site e cuida do
+Siga coolify.md (removed) (removed). Ele instala o Coolify (o painel que publica o site e cuida do
 cadeado do HTTPS), o CRM e o banco de dados, todos na mesma VPS, e foi medido de ponta a ponta,
 inclusive a atualização pelo botão da tela. A VPS precisa de **8 GB de memória** para os três
 juntos (a conta está no guia).
@@ -93,9 +93,9 @@ para todos os clientes. Cada empresa tem um orçamento mensal em Agente de IA �
 (`/app/ai/usage`), que começa **sem limite**. O painel **Usage** mostra mensagens, conversas e custo por empresa e exporta
 planilha.
 
-**Atualizar e fazer backup:** seções "Atualizar" e "Backup" de [`coolify.md`](coolify.md). O
+**Atualizar e fazer backup:** seções "Atualizar" e "Backup" de coolify.md (removed) (removed). O
 backup não é agendado pelo instalador. Para agendar todo dia às 3h, rode `crontab -e` na VPS e
-acrescente a linha que o próprio `hostgator-setup-kit/backup.sh` sugere no cabeçalho:
+acrescente a linha que o próprio hostgator-setup-kit/backup.sh (removed) sugere no cabeçalho:
 
 ```
 0 3 * * * cd /root/deskcommcrm && bash hostgator-setup-kit/backup.sh

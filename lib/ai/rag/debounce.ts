@@ -31,6 +31,11 @@
 import { Redis } from "@upstash/redis";
 import { env } from "@/lib/env";
 import { validarConfigRedisRest } from "@/lib/redis-config";
+import {
+  apagarNoPostgres,
+  pegarTravaNoPostgres,
+  postgresDisponivel,
+} from "@/lib/rate-limit/armazenamento-postgres";
 
 // ---------------------------------------------------------------------------
 // Redis client — lazy singleton
@@ -103,6 +108,18 @@ export async function acquireDebounce(key: string, ttlSec: number): Promise<bool
   const redis = getRedis();
 
   if (!redis) {
+    // Sem Redis, a trava mora no Postgres (migration 9681). Banco que não
+    // responde cai na memória do processo, como sempre foi o reserva.
+    if (postgresDisponivel()) {
+      try {
+        return await pegarTravaNoPostgres(key, ttlSec);
+      } catch (err) {
+        console.warn(
+          "[rag-debounce] Postgres não respondeu — trava só em memória:",
+          err instanceof Error ? err.message : String(err),
+        );
+      }
+    }
     return memAcquire(key, ttlSec);
   }
 
@@ -137,6 +154,13 @@ export async function releaseDebounce(key: string): Promise<void> {
 
   if (!redis) {
     memRelease(key);
+    if (postgresDisponivel()) {
+      try {
+        await apagarNoPostgres([key]);
+      } catch {
+        // Falha ao soltar não trava ninguém: a chave vence sozinha no prazo.
+      }
+    }
     return;
   }
 

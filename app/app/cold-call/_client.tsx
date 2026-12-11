@@ -15,20 +15,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useVoiceCall } from "@/components/voice/VoiceCallContext";
 import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
-import { useVoiceSessionStatus } from "@/hooks/voice/useVoiceSessionStatus";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import { filtrarLigacoes } from "@/lib/cold-call/filtrar-ligacoes";
 import { ROLE_RANK } from "@/lib/auth/types";
 import {
   aceitaResultadoDaLigacao,
-  caminhoDaLigacao,
-  comoTerminou,
   ETAPAS_DA_FILA,
   linhasDoRoteiro,
   ordenarFila,
@@ -38,7 +34,6 @@ import {
   type MotivoParaNaoLigar,
   type ResultadoDaLigacao,
 } from "@/lib/cold-call/regras";
-import { liberarSons, tocarAtendeu, tocarDiscando, tocarEncerrou, tocarRecusada } from "@/lib/cold-call/sons";
 import { GuiaDoColdCall, guiaJaVisto } from "./_guia";
 import {
   ArrowRight,
@@ -772,7 +767,6 @@ function Sessao({
   const idioma = useTagDeIdioma();
   const qc = useQueryClient();
   const usuario = useUser();
-  const { data: voz } = useVoiceSessionStatus();
   // A ordem fica presa ao começar: quem acabou de ser tentado não volta para a frente no meio.
   const [ordem] = useState(ordemInicial);
   const [posicao, setPosicao] = useState(0);
@@ -848,7 +842,7 @@ function Sessao({
   const naLinha = ligacao.fase === "discando" || ligacao.fase === "na-linha";
   const temperatura = temperaturaDoLead(lead);
   const tempo = `${String(Math.floor(ligacao.segundos / 60)).padStart(2, "0")}:${String(ligacao.segundos % 60).padStart(2, "0")}`;
-  const vozPronta = !!voz?.configured && !!voz.paired;
+  const vozPronta = false;
 
   const trocaDeLado = (
     <div className="hidden shrink-0 rounded-lg bg-surface-elevated/60 p-0.5 lg:flex 2xl:hidden" role="tablist" aria-label={t("Painel")}>
@@ -1424,34 +1418,14 @@ interface Ligacao {
  * o rótulo diz que o discador foi aberto, e quem encerra é a pessoa.
  */
 function useLigacao(lead: Lead | null): Ligacao {
-  const { data: voz, refetch: conferirVoz } = useVoiceSessionStatus();
-  const t = useT();
-  const { call, startCall, hangUp, ultimoFim } = useVoiceCall();
-  const viaCrm = caminhoDaLigacao(voz, lead?.contato_id, lead?.nao_ligar) === "crm";
   const [local, setLocal] = useState<{ inicio: number; fim: number | null } | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
-
-  const daLigacao = call && lead?.contato_id && call.contact_id === lead.contato_id ? call : null;
-  const statusVoz = daLigacao?.status;
-  const encerradaVoz = statusVoz === "ended";
 
   let fase: Fase = "pronta";
   let rotulo = "Pronto para ligar";
   let inicioDoRelogio: number | null = null;
   let fimDoRelogio: number | null = null;
-  if (daLigacao) {
-    if (encerradaVoz) {
-      fase = "encerrada";
-      rotulo = "Ligação encerrada";
-    } else if (daLigacao.answered_at) {
-      fase = "na-linha";
-      rotulo = "Em ligação";
-      inicioDoRelogio = Date.parse(daLigacao.answered_at);
-    } else {
-      fase = "discando";
-      rotulo = "Discando...";
-    }
-  } else if (local) {
+  if (local) {
     inicioDoRelogio = local.inicio;
     fimDoRelogio = local.fim;
     fase = local.fim ? "encerrada" : "na-linha";
@@ -1464,72 +1438,22 @@ function useLigacao(lead: Lead | null): Ligacao {
     return () => window.clearInterval(tique);
   }, [inicioDoRelogio, fimDoRelogio]);
 
-  // Só na ligação pelo CRM: no discador do aparelho, quem faz o som é o próprio celular.
-  const faseDoSom = daLigacao ? fase : null;
-  const faseAnterior = useRef<Fase | null>(null);
-  useEffect(() => {
-    const antes = faseAnterior.current;
-    faseAnterior.current = faseDoSom;
-    if (faseDoSom === "discando") return tocarDiscando();
-    if (faseDoSom === "na-linha" && antes === "discando") tocarAtendeu();
-  }, [faseDoSom]);
-
-  // O desfecho chega separado da fase: a linha da chamada some assim que ela termina.
-  const contatoDoLead = lead?.contato_id;
-  useEffect(() => {
-    if (!ultimoFim || ultimoFim.contact_id !== contatoDoLead) return;
-    const desfecho = comoTerminou(ultimoFim);
-    if (desfecho === "recusada") {
-      tocarRecusada();
-      toast.error(t("O lead recusou a chamada."));
-    } else {
-      tocarEncerrou();
-      if (desfecho === "sem_resposta") toast(t("O telefone tocou e ninguém atendeu."));
-    }
-    // Um fim, um som: trocar de lead ou de idioma depois não pode tocar de novo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ultimoFim]);
-
   const segundos = inicioDoRelogio === null ? 0 : Math.max(0, Math.floor(((fimDoRelogio ?? agora) - inicioDoRelogio) / 1000));
 
   const ligar = useCallback(async () => {
     if (!lead?.telefone || lead.nao_ligar) return;
-    liberarSons();
-    // O que está na tela pode estar velho: o chip pode ter sido conectado há pouco, ou o status
-    // ainda não ter voltado. Antes de cair no discador, pergunta de novo.
-    let caminho = caminhoDaLigacao(voz, lead.contato_id, lead.nao_ligar);
-    if (caminho !== "crm") {
-      const { data: conferida } = await conferirVoz();
-      caminho = caminhoDaLigacao(conferida, lead.contato_id, lead.nao_ligar);
-    }
-    if (caminho === "indefinido") {
-      toast.error(t("Não consegui confirmar o canal de voz. Tente ligar de novo."));
-      return;
-    }
-    if (caminho === "crm" && lead.contato_id) {
-      void Promise.resolve(startCall(lead.contato_id)).catch(showApiError);
-      return;
-    }
-    // O discador `tel:` não passa pela rota de voz: a recusa dela precisa valer aqui também.
-    if (caminho !== "discador") return;
     setAgora(Date.now());
     setLocal({ inicio: Date.now(), fim: null });
     const discador = document.createElement("a");
     discador.href = `tel:${lead.telefone}`;
     discador.click();
-    // `t` e `conferirVoz` não decidem nada novo: o que muda a ligação são o lead e o status.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lead, startCall, voz]);
+  }, [lead]);
 
   const desligar = useCallback(() => {
-    if (daLigacao) {
-      void Promise.resolve(hangUp()).catch(showApiError);
-      return;
-    }
     setLocal((atual) => (atual ? { ...atual, fim: Date.now() } : atual));
-  }, [daLigacao, hangUp]);
+  }, []);
 
   const limpar = useCallback(() => setLocal(null), []);
 
-  return { fase, rotulo, segundos, viaCrm, motivo: daLigacao?.end_reason ?? null, ligar, desligar, limpar };
+  return { fase, rotulo, segundos, viaCrm: false, motivo: null, ligar, desligar, limpar };
 }

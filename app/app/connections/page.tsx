@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { supportWriteError } from "@/lib/impersonate/support";
 import { ConexoesShell } from "@/components/connections/ConexoesShell";
 import { ROTULO_DO_CANAL as ROTULO_DO_ROBO } from "@/lib/channels/bot/connect";
 import { canalGraphParceiroLigado, GRAPH_PARTNER_LABEL } from "@/lib/channels/graph-parceiro/credentials";
@@ -28,7 +27,6 @@ export default async function ConnectionsPage() {
   const wahaConfigured = Boolean(
     process.env.WAHA_API_BASE_URL && key && key !== "dev_plaintext_change_me",
   );
-  const wacallsConfigured = Boolean(process.env.WACALLS_API_BASE_URL);
   // Doc 216 (A): o robô de mensagens é módulo opcional, ligado em /admin/sistema.
   const roboLigado = await moduloLigado(createAdminClient(), "canal_bot");
   // O chat no site (F2) usa a MESMA régua das rotas: instalação + desligamento por organização.
@@ -48,10 +46,6 @@ export default async function ConnectionsPage() {
       </header>
       <ConexoesShell
         wahaConfigured={wahaConfigured}
-        wacallsConfigured={wacallsConfigured}
-        podeCriarAgenteDeVoz={
-          ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin && !supportWriteError(user.support, activeOrg.orgId)
-        }
         graphParceiro={canalGraphParceiroLigado() ? { label: GRAPH_PARTNER_LABEL } : null}
         bot={roboLigado ? { label: ROTULO_DO_ROBO } : null}
         chat={chatLigado ? { label: traduzir("Chat no site", idioma) } : null}

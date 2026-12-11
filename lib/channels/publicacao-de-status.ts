@@ -63,7 +63,6 @@ import { comIdempotencia } from "@/lib/api/idempotency";
 import { ehContatoPessoal, type MarcaDePessoal } from "@/lib/contacts/contato-pessoal";
 import { lotesDeIds } from "@/lib/kanban/selecao";
 
-import { lerGuardarHistorico } from "./acervo-do-historico";
 import { capabilitiesOf } from "./capabilities";
 import { canalDesativado } from "./desativado";
 import { getAdapter } from "./index";
@@ -321,7 +320,8 @@ export async function publicarStatusDoWhatsapp(
     );
   }
 
-  if (publico.tipo === "todos" && !lerGuardarHistorico(sessao.metadata)) {
+  // The device contact store (WAHA) was removed, so "all contacts" is never available.
+  if ((publico.tipo as string) === "todos") {
     // O acervo NÃO é ligado aqui (#999). A ferramenta explica o que falta, e o
     // operador decide: ligar na tela, ou informar a lista (que não depende do
     // acervo).

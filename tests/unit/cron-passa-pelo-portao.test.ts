@@ -73,7 +73,6 @@ const ROTAS_CONHECIDAS = [
   "cadencia-worker",
   "campaign-worker",
   "channel-pause-scheduler",
-  "historico-import",
   "proposta-travada",
   "prospecting",
   "webhook-replay",

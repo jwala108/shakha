@@ -172,9 +172,9 @@ lugar nenhum. Enquanto isso, `CLAUDE.md` afirmava que "o caminho normal não con
 VPS" — verdade para o app, falso para o produto.
 
 Resolvido publicando `deskcomm-worker` e `deskcomm-scheduler` como imagens, com gate em
-`tests/unit/packaging-artefato-do-cliente.test.ts`. Lei em
-[`doctrine/packaging.md`](doctrine/packaging.md); decisões em
-[`adr/0001-packaging-e-distribuicao.md`](adr/0001-packaging-e-distribuicao.md).
+tests/unit/packaging-artefato-do-cliente.test.ts (removed). Lei em
+doctrine/packaging.md (removed) (removed); decisões em
+adr/0001-packaging-e-distribuicao.md (removed) (removed).
 
 **O que continua aberto:** não existe ensaio *automatizado* de atualização numa VPS real — o
 caso U6 de [`testing/user-journey-map.md`](testing/user-journey-map.md), que foi executado à
@@ -320,7 +320,7 @@ consequência natural de trabalho em branches paralelas, mas ilustra a regra:
    log do scheduler. Quem instala sem agendador próprio tem um segundo caminho, que roda
    **parte** dessas tarefas dentro do processo do app (`lib/relogio/executar.ts`).
    A cerca contra rota que nasce sem agendamento é
-   `tests/unit/cron-routes-scheduled.test.ts`: ele compara o diretório `app/api/v1/cron/` com
+   tests/unit/cron-routes-scheduled.test.ts (removed): ele compara o diretório `app/api/v1/cron/` com
    esse crontab nas duas direções — reprova rota de cron sem agendamento e agendamento
    apontando para rota que não existe. **Decidido em 2026-09-17, e por isso não há mais
    decisão em aberto aqui:** a operação é a instalação em VPS e a Vercel ficou só com a

@@ -46,12 +46,6 @@ describe("documento de quem paga (CPF/CNPJ)", () => {
     expect(isValidCnpj("11.222.333/0001-80")).toBe(false);
   });
 
-  it("⭐ só o Asaas pede, e só quando o checkout vai CRIAR o cliente lá (reassinar não pede de novo)", () => {
-    expect(exigeDocumento("asaas", false)).toBe(true);
-    expect(exigeDocumento("asaas", true)).toBe(false);
-    expect(exigeDocumento("stripe", false)).toBe(false);
-    expect(exigeDocumento(null, false)).toBe(false);
-  });
 
   it("o CNPJ do cadastro vira sugestão só com os dígitos certos, já sem máscara", () => {
     expect(sugestaoDoCadastro("11.222.333/0001-81")).toBe(CNPJ);

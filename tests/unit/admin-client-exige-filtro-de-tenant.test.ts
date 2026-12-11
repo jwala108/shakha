@@ -195,12 +195,6 @@ const ESTEIRAS: readonly { caminho: string; motivo: string }[] = [
       "Cron varre a instalação inteira e age sobre a linha que acabou de ler. " +
       "Guardado pelo segredo do cron e pela R2.",
   },
-  {
-    caminho: "workers/voice-agent/",
-    motivo:
-      "O Asterisk entrega só o id do canal. A linha de voice_calls é achada por " +
-      "ele, e as escritas seguintes usam o id que essa leitura devolveu.",
-  },
 ];
 
 /**

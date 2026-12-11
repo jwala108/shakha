@@ -170,21 +170,6 @@ const ISENCOES: Record<string, { data: string; motivo: string }> = {
       'linha 32 confere com `.eq("organization_id", activeOrg.orgId)` antes; a ' +
       "consulta abaixo herda esse escopo pelo token, que é único por instalação.",
   },
-  "app/api/v1/webhooks/waha/route.ts:channel_sessions": {
-    data: "2026-12-07",
-    motivo:
-      "Porta do PROVEDOR (WAHA): o pedido chega sem sessão de usuário e o inquilino é " +
-      "resolvido pela sessão do canal (`waha_session_name`), que é a chave única global " +
-      "— a organização vem DA LINHA lida, não de um filtro. A rota ainda confere o " +
-      "segredo cifrado da própria sessão antes de ingerir.",
-  },
-  "app/api/v1/webhooks/waha/[token]/route.ts:channel_sessions": {
-    data: "2026-12-07",
-    motivo:
-      "Mesma porta do provedor, na variante por token: a sessão do canal é lida por " +
-      "`webhook_path_token`, e a organização sai da linha — o token É a credencial do " +
-      "inquilino, então não existe organização no pedido para filtrar.",
-  },
 };
 
 interface Consulta {

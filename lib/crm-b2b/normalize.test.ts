@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createBrasilApiClient, mapBrasilApiToCompanyFields } from "@/lib/brasil-api/client";
 import { formatCnpj, normalizeCnpj, normalizePersonName } from "@/lib/crm-b2b/normalize";
 import { applyMapping, suggestColumnMapping } from "@/lib/crm-b2b/spreadsheet";
 
@@ -91,33 +90,5 @@ describe("applyMapping", () => {
     const row = applyMapping(headers, ["Globo", "11222333000181", "José", "85999991111"], mapping);
     expect(row.legal_name).toBe("Globo");
     expect(row.phone).toBe("85999991111");
-  });
-});
-
-describe("BrasilAPI client", () => {
-  it("invalid_cnpj sem chamar rede", async () => {
-    const client = createBrasilApiClient({ fetchFn: vi.fn() as unknown as typeof fetch });
-    const r = await client.lookupCnpj("123");
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.code).toBe("invalid_cnpj");
-  });
-
-  it("mapeia 404", async () => {
-    const fetchFn = vi.fn().mockResolvedValue({ ok: false, status: 404 });
-    const client = createBrasilApiClient({ fetchFn: fetchFn as unknown as typeof fetch });
-    const r = await client.lookupCnpj("11222333000181");
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.code).toBe("not_found");
-  });
-
-  it("mapBrasilApiToCompanyFields preenche razão social", () => {
-    const fields = mapBrasilApiToCompanyFields({
-      razao_social: "ACME LTDA",
-      nome_fantasia: "Acme",
-      municipio: "Fortaleza",
-      uf: "CE",
-    });
-    expect(fields.legal_name).toBe("ACME LTDA");
-    expect(fields.city).toBe("Fortaleza");
   });
 });

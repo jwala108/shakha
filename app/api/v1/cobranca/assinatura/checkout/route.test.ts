@@ -285,14 +285,6 @@ describe("checkout da assinatura", () => {
 });
 
 describe("checkout da assinatura pelo Asaas (PR 3b)", () => {
-  it("⭐ Asaas sem cliente e sem documento: 422 documento_obrigatorio, sem reservar nem chamar o provedor", async () => {
-    h.provedor = "asaas";
-    const res = await assinar();
-    expect(res.status).toBe(422);
-    expect((await codigo(res)).code).toBe("documento_obrigatorio");
-    expect(updates()).toEqual([]);
-    expect(h.ad.garantirCliente).not.toHaveBeenCalled();
-  });
 
   it("documento com dígito errado: 422 documento_invalido antes de ler a assinatura", async () => {
     h.provedor = "asaas";

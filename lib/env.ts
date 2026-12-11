@@ -182,7 +182,7 @@ const schema = z.object({
   CPF_ENCRYPTION_KEY: required("CPF_ENCRYPTION_KEY"),
   // Opcional (template genérico) — só necessária ao ligar NUVEMSHOP_ENABLED.
   NUVEMSHOP_OAUTH_ENCRYPTION_KEY: z.string().optional().default(""),
-  WAHA_BYO_ENCRYPTION_KEY: required("WAHA_BYO_ENCRYPTION_KEY"),
+  WAHA_BYO_ENCRYPTION_KEY: z.string().optional().default(""), // WAHA is optional on Vercel + Supabase (Meta Cloud API is the channel)
   /**
    * AES-256-GCM key (32 bytes em base64) usada pra cifrar API keys em
    * `ai_provider_credentials`. Em produção é obrigatória; em dev a default vazia
@@ -209,9 +209,9 @@ const schema = z.object({
   SUPABASE_DB_ADMIN_URL: z.string().optional().default(""),
 
   // WAHA
-  WAHA_API_BASE_URL: required("WAHA_API_BASE_URL"),
-  WAHA_API_KEY: required("WAHA_API_KEY"),
-  WAHA_WEBHOOK_BASE_URL: required("WAHA_WEBHOOK_BASE_URL"),
+  WAHA_API_BASE_URL: z.string().optional().default(""), // WAHA is optional on Vercel + Supabase (Meta Cloud API is the channel)
+  WAHA_API_KEY: z.string().optional().default(""), // WAHA is optional on Vercel + Supabase (Meta Cloud API is the channel)
+  WAHA_WEBHOOK_BASE_URL: z.string().optional().default(""), // WAHA is optional on Vercel + Supabase (Meta Cloud API is the channel)
   // Segredo com que o WAHA assina os webhooks. O compose já o entrega ao
   // contêiner do WAHA; o app precisa dele para CONFERIR a assinatura — e não o
   // declarava aqui, então nunca teve como verificar nada.
@@ -225,24 +225,9 @@ const schema = z.object({
   // verificação passa a ser obrigatória.
   WAHA_WEBHOOK_REQUIRE_SIGNATURE: z.string().optional().default("false"),
 
-  // ─── Chamada de voz WhatsApp (WaCalls, spec 18) ───
-  //
-  // NUNCA `required()`: o serviço `wacalls` vive num profile do compose que
-  // nasce DESLIGADO, então a instalação normal não o tem. Exigir aqui
-  // derrubaria o boot de todo self-host que não usa a feature.
-  //
-  // Vazio = a instalação não oferece a chamada de voz. É essa string vazia que
-  // `instalacaoOfereceVoz()` lê para dizer à tela que nenhum clique resolve.
-  WACALLS_API_BASE_URL: z.string().optional().default(""),
-  // O upstream autenticado NÃO tem modo aberto: sem este Bearer, a API só é
-  // alcançável pelo cookie de login do navegador, e um processo
-  // server-to-server não tem cookie. URL sem token dá um cliente que constrói e
-  // devolve 401 em toda chamada — por isso `getWacallsClient()` exige os dois.
-  WACALLS_API_TOKEN: z.string().optional().default(""),
-
   // ─── Prospecção: engine de scraping self-hosted (local-http, #2942) ───────
   //
-  // Mesmo desenho de WACALLS_API_BASE_URL: NUNCA `required()`. Vazio = a
+  // NUNCA `required()`. Vazio = a
   // instalação não oferece o engine de scraping self-hosted, e a organização
   // que escolher `local-http` em `settings.prospecting.provider` cai no erro
   // FECHADO de sempre ("Informe a URL do engine de busca local.").
@@ -257,7 +242,7 @@ const schema = z.object({
 
   // ─── Videochamada (Jitsi Meet, #2440) — OPCIONAL, DESLIGADA POR PADRÃO ───
   //
-  // Mesmo desenho de WACALLS_API_BASE_URL: NUNCA `required()`. Vazio = a
+  // NUNCA `required()`. Vazio = a
   // instalação não oferece videochamada e o botão "Vídeo" não aparece no
   // header da conversa (esconde, nunca erro). Quem lê é `servidorDeVideo()`
   // em `lib/video/jitsi.ts`.
@@ -311,8 +296,10 @@ const schema = z.object({
   ZERNIO_PLATFORM_API_KEY: z.string().optional().default(""),
 
   // Upstash Redis
-  UPSTASH_REDIS_REST_URL: required("UPSTASH_REDIS_REST_URL"),
-  UPSTASH_REDIS_REST_TOKEN: required("UPSTASH_REDIS_REST_TOKEN"),
+  // OPCIONAL desde a migration 9681: sem Redis, o limite de taxa e o debounce usam o
+  // Postgres (`lib/rate-limit/armazenamento-postgres.ts`). Vazio = Postgres.
+  UPSTASH_REDIS_REST_URL: z.string().optional().default(""),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional().default(""),
 
   // AI providers — env-gated. Worker no-ops with skip="ai_gateway_key_missing"
   // when AI_GATEWAY_API_KEY is absent, so production boot must not be fatal.

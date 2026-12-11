@@ -114,7 +114,7 @@ O menu e o código mandam sobre este arquivo; para ver o que mudou depois, use
 ### Kit: install.sh
 
 - **Banco na VPS sem expor as chaves** — A instalação com o banco na própria VPS deixa de mostrar as chaves do banco na tela; a saída completa fica em `.runtime/supabase-setup.log`, só para o root. Instalações existentes não mudam. _(desde 1.79.0)_
-- **Banco na VPS atrás do Coolify** — Instalação com o banco na própria VPS passa a funcionar atrás do proxy do Coolify, com passo a passo medido em `docs/saas/coolify.md`. Quem instala sem as variáveis novas não vê mudança. _(desde 1.79.0)_
+- **Banco na VPS atrás do Coolify** — Instalação com o banco na própria VPS passa a funcionar atrás do proxy do Coolify, com passo a passo medido em docs/saas/coolify.md (removed). Quem instala sem as variáveis novas não vê mudança. _(desde 1.79.0)_
 - **Instalação com um comando** — Script sobe app, WhatsApp e banco com diagnóstico junto. _(desde 1.0.0)_
 
 ### Kit: install.sh pergunta IA

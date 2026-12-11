@@ -2,7 +2,7 @@
 
 **Entrega:** uma VPS com o Coolify instalado, o painel fechado para a internet e a portaria
 (o proxy) no ar.
-**Guia de referência:** [`../coolify.md`](../coolify.md), Antes de começar e Passos 0 a 4.
+**Guia de referência:** ../coolify.md (removed) (removed), Antes de começar e Passos 0 a 4.
 
 ## Preparar antes de gravar
 
