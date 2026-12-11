@@ -37,7 +37,7 @@ interface Resultado {
   };
 }
 
-const dinheiro = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
+const dinheiro = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
 function nomeDoModo(modo: string, t: (texto: string) => string): string {
   if (modo === "tradicional_comparacao") return t("IA de sempre decide; Jev observa");
   if (modo === "jev_comparacao") return t("Jev decide; comparação ativa");

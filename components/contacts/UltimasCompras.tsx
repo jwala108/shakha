@@ -9,6 +9,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useUltimasCompras } from "@/hooks/contacts/useUltimasCompras";
 import type { CompraDoContato } from "@/lib/leads/compras-do-contato";
 import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
+import { formatCents } from "@/lib/money";
 import { ArrowRight } from "@/lib/ui/icons";
 
 /**
@@ -145,9 +146,6 @@ export function UltimasComprasDoContato({ contactId }: { contactId: string }) {
 function formatMoney(cents: number | null, currency: string | null): string {
   if (cents == null) return "—";
   const cur = currency ?? "BRL";
-  try {
-    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: cur }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${cur}`;
-  }
+  // The currency decides the convention (INR → ₹1,23,456.00), the same as the rest of the dossier.
+  return formatCents(cents, cur);
 }

@@ -98672,3 +98672,8 @@ create index if not exists idx_conversations_org_id
 -- (migration 0658), então nenhum `create or replace` posterior desfaz o SET.
 alter function public.fn_conversa_calcula_trava_do_contato()
   set plan_cache_mode = force_custom_plan;
+
+-- ---- organizations.locale nasce em inglês (migration 9683) ----
+-- Espelho de supabase/migrations/20261211110000_9683_idioma_padrao_da_organizacao_em_ingles.sql.
+-- Só o default: as organizações existentes mantêm o idioma gravado.
+alter table public.organizations alter column locale set default 'en';

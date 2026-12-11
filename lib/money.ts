@@ -111,7 +111,7 @@ export function parseReaisToCents(input: string, moeda: string = MOEDA_PADRAO): 
 
 /** Centavos → "R$ 249,90". Para eco na tela do que foi entendido. */
 export function formatCentsBRL(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "BRL" });
 }
 
 /**
@@ -131,7 +131,7 @@ export function formatCentsBRL(cents: number): string {
  * mas ali ela não pode importar daqui (o módulo é do engine e roda no worker).
  */
 export function formatCentsUSD(cents: number): string {
-  return ((cents ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "USD" });
+  return ((cents ?? 0) / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
 /**
@@ -176,7 +176,7 @@ export function formatCentsUSD(cents: number): string {
  *
  * Não é função nova por falta de uma: o repo já tinha CINCO formatadores locais
  * de dinheiro, copiados entre si, e todos carregam exatamente os dois defeitos
- * acima — `Intl.NumberFormat("pt-BR", …)` em duro **recebendo `currency` por
+ * acima — `Intl.NumberFormat("en-US", …)` em duro **recebendo `currency` por
  * parâmetro**, mais o `/100` fixo:
  *
  *   components/kanban/KanbanCard.tsx:34      formatBRL(cents, currency)

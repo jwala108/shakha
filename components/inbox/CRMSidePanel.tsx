@@ -37,7 +37,7 @@ import { autorDaIntegracao, type IntegracaoDaAtividade } from "@/lib/leads/integ
 import { soChavesAlteradas } from "@/lib/leads/custom-fields-so-diff";
 import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import { lerCampoDeMoeda, valorDoCampoDeMoeda } from "@/lib/leads/campo-de-moeda";
-import { MOEDA_PADRAO, formatValorDoNegocio, simboloDaMoeda } from "@/lib/money";
+import { MOEDA_PADRAO, formatCents, formatValorDoNegocio, simboloDaMoeda } from "@/lib/money";
 import { ConversationTagsEditor } from "./ConversationTagsEditor";
 import { ContactTagsEditor } from "./ContactTagsEditor";
 import { ChecklistDoCard } from "./ChecklistDoCard";
@@ -335,13 +335,8 @@ function MarcarProximoPasso({ demandaId, onPronto }: { demandaId: string; onPron
 function formatMoney(cents: number | null, currency: string | null): string {
   if (cents == null) return "—";
   const cur = currency ?? "BRL";
-  try {
-    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: cur }).format(
-      cents / 100,
-    );
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${cur}`;
-  }
+  // The currency decides the convention (INR → ₹1,23,456.00), the same as the rest of the dossier.
+  return formatCents(cents, cur);
 }
 
 function shortDate(iso: string, locale: Locale): string {

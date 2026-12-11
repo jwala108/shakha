@@ -20,7 +20,7 @@ interface Props {
 
 /** Custo por turno costuma ficar abaixo de um centavo: duas casas mostrariam US$ 0,00. */
 function formatCentsUSDFino(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", {
+  return (cents / 100).toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 4,
@@ -115,7 +115,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             */}
             <StatCard
               label={t("Chamadas de IA")}
-              value={q.data.totals.invocations.toLocaleString("pt-BR")}
+              value={q.data.totals.invocations.toLocaleString("en-US")}
               hint={t("cada resposta do agente pode fazer várias")}
             />
             {/*
@@ -127,7 +127,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             */}
             <StatCard
               label={t("Turnos do agente")}
-              value={q.data.totals.agent_turns.toLocaleString("pt-BR")}
+              value={q.data.totals.agent_turns.toLocaleString("en-US")}
               hint={
                 q.data.totals.avg_cost_per_turn_cents === null
                   ? t("sem turnos no período")
@@ -141,7 +141,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
               value={
                 q.data.totals.cacheable_invocations === 0
                   ? "—"
-                  : `${(q.data.totals.cache_hit_rate * 100).toLocaleString("pt-BR", {
+                  : `${(q.data.totals.cache_hit_rate * 100).toLocaleString("en-US", {
                       maximumFractionDigits: 1,
                     })}%`
               }
@@ -168,12 +168,12 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             */}
             <StatCard
               label={t("Tempo de uma chamada à IA")}
-              value={`${(q.data.totals.p95_latency_ms / 1000).toLocaleString("pt-BR", {
+              value={`${(q.data.totals.p95_latency_ms / 1000).toLocaleString("en-US", {
                 maximumFractionDigits: 1,
               })} s`}
               hint={`${t("a maioria responde em")} ${(
                 q.data.totals.p50_latency_ms / 1000
-              ).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s; ${t("este é o pior caso comum")}`}
+              ).toLocaleString("en-US", { maximumFractionDigits: 1 })} s; ${t("este é o pior caso comum")}`}
             />
           </div>
 

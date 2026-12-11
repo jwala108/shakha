@@ -111,7 +111,7 @@ describe("DocumentCard", () => {
     render(<DocumentCard messageId="mime-only" mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       sizeBytes={2048} storagePath={null} isOutbound={false} />);
     expect(screen.getByText("Documento XLSX")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Documento XLSX \(2,0 KB\)$/ })).toHaveAttribute("href", "/api/v1/messages/mime-only/media");
+    expect(screen.getByRole("link", { name: /^Documento XLSX \(2.0 KB\)$/ })).toHaveAttribute("href", "/api/v1/messages/mime-only/media");
   });
 
   const NOME_LONGO = "Relatorio_Vendas_Outubro_Consolidado_Por_Regiao_Versao_Final.xlsx";
@@ -132,7 +132,7 @@ describe("DocumentCard", () => {
     // O nome inteiro segue acessível no link, mesmo com o texto truncado.
     expect(
       screen.getByRole("link", {
-        name: /baixar Relatorio_Vendas_Outubro\.xlsx \(12,0 MB\)/i,
+        name: /baixar Relatorio_Vendas_Outubro\.xlsx \(12.0 MB\)/i,
       }),
     ).toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe("DocumentCard — download com nome original", () => {
         fileName="Orcamento.pdf"
       />,
     );
-    const abrir = screen.getByRole("link", { name: /^Orcamento\.pdf \(2,0 KB\)$/i });
+    const abrir = screen.getByRole("link", { name: /^Orcamento\.pdf \(2.0 KB\)$/i });
     expect(abrir).toHaveAttribute("href", "/api/v1/messages/m10/media");
   });
 });
