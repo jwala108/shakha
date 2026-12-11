@@ -11,7 +11,7 @@ This app needs only two platforms: Vercel for the web app and the worker, Supaba
 ## 2. Vercel
 
 1. Import the GitHub repo. Framework is detected from `vercel.json`.
-2. In Settings > Functions, set the region to the one nearest Supabase (for Singapore: `sin1`). The default is `iad1`.
+2. Functions run in `sin1` (Singapore), set by `"regions"` in `vercel.json`, because the Supabase project is in Singapore. If your Supabase project is in another region, change that value to the nearest Vercel region; the Vercel default `iad1` (US) adds about 200 ms to every database call from Asia.
 3. Add environment variables:
 
 | Variable | Value |

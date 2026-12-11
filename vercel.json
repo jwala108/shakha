@@ -2,7 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
+  "regions": [
+    "sin1"
+  ],
   "crons": [
-    { "path": "/api/v1/cron/worker-tick", "schedule": "0 6 * * *" }
+    {
+      "path": "/api/v1/cron/worker-tick",
+      "schedule": "0 6 * * *"
+    }
   ]
 }
