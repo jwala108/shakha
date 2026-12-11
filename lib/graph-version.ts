@@ -33,6 +33,18 @@
 export const VERSAO_PADRAO_DA_GRAPH = "v22.0";
 
 /**
+ * The version of the ADS axis (`lib/plataformas-de-anuncio/meta/**`: the
+ * Conversions API, insights, campaigns). It is separate from the messaging
+ * default because Meta retires Marketing API versions much faster than Graph
+ * API versions: Marketing API v22.0 expired on 19 Feb 2026 while Graph API
+ * v22.0 (WhatsApp messaging) stays available until 20 May 2027. A call on an
+ * expired Marketing API version is auto-upgraded only when the endpoint did
+ * not change; otherwise Meta answers error #2635 and the conversion is lost.
+ * Source: developers.facebook.com/docs/graph-api/changelog/versions (Dec 2026).
+ */
+export const VERSAO_DA_GRAPH_DE_ANUNCIO = "v25.0";
+
+/**
  * A versão com que a Graph API é chamada hoje.
  *
  * `META_GRAPH_VERSION` continua mandando quando existe — instalação que já

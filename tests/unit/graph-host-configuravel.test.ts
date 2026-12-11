@@ -176,9 +176,9 @@ describe("com host FALSO apontado, nada sai para graph.facebook.com", () => {
     );
 
     expect(desfecho).toEqual({ tipo: "ok" });
-    expect(chamadas.every((u) => u.startsWith(`${HOST_FALSO}/v22.0/`))).toBe(true);
+    expect(chamadas.every((u) => u.startsWith(`${HOST_FALSO}/v25.0/`))).toBe(true);
     // `montarUrl` não faz rede, mas monta a URL que iria para a rede.
-    expect(montarUrl("act_123/insights", { fields: "cpm" }).startsWith(`${HOST_FALSO}/v22.0/`)).toBe(true);
+    expect(montarUrl("act_123/insights", { fields: "cpm" }).startsWith(`${HOST_FALSO}/v25.0/`)).toBe(true);
     assertNadaVazou();
   });
 });
@@ -207,7 +207,7 @@ describe("sem configuração, o comportamento é o de antes — a régua", () =>
   it("o eixo de anúncio, sem a variável, fala com o host real na versão DELE", async () => {
     delete process.env.META_ADS_GRAPH_BASE_URL;
     const { montarUrl } = await import("@/lib/plataformas-de-anuncio/meta/insights");
-    expect(montarUrl("act_123/insights", { fields: "cpm" }).startsWith("https://graph.facebook.com/v22.0/")).toBe(true);
+    expect(montarUrl("act_123/insights", { fields: "cpm" }).startsWith("https://graph.facebook.com/v25.0/")).toBe(true);
   });
 });
 

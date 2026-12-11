@@ -36,7 +36,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { VERSAO_PADRAO_DA_GRAPH, graphVersion } from "@/lib/graph-version";
+import { VERSAO_DA_GRAPH_DE_ANUNCIO, VERSAO_PADRAO_DA_GRAPH, graphVersion } from "@/lib/graph-version";
 
 import { semComentarios } from "./helpers/sem-comentarios";
 
@@ -169,7 +169,9 @@ describe("a versão da Graph tem um lugar só", () => {
       (linha) => linha.match(LITERAL_DE_VERSAO)![0],
     );
 
-    expect(literais).toEqual([VERSAO_PADRAO_DA_GRAPH]);
+    // Two axes since Dec 2026: messaging (Graph API) and ads (Marketing API),
+    // which Meta retires on different calendars.
+    expect(literais).toEqual([VERSAO_PADRAO_DA_GRAPH, VERSAO_DA_GRAPH_DE_ANUNCIO]);
   });
 
   it("a catraca reconhece a versão no meio do endereço, e não confunde versão de outra coisa", () => {

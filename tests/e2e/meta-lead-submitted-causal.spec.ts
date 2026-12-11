@@ -19,7 +19,7 @@ import { createServer, type Server } from "node:http";
 import { createClient } from "@supabase/supabase-js";
 import { phoneLookupVariants } from "@/lib/channels/phone-variants";
 import type { Database } from "@/lib/database.types";
-import { VERSAO_PADRAO_DA_GRAPH } from "@/lib/graph-version";
+import { VERSAO_DA_GRAPH_DE_ANUNCIO } from "@/lib/graph-version";
 import { copiaDoTitular } from "@/lib/lgpd/copia-do-titular";
 import { collectExportData } from "@/lib/lgpd/export-collector";
 
@@ -457,7 +457,7 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       const raw = Buffer.concat(chunks);
       const path = new URL(req.url ?? "/", GRAPH_BASE).pathname;
-      const expectedPath = `/${VERSAO_PADRAO_DA_GRAPH}/${DATASET_ID}/events`;
+      const expectedPath = `/${VERSAO_DA_GRAPH_DE_ANUNCIO}/${DATASET_ID}/events`;
       const valid = req.method === "POST" && path === expectedPath && raw.length <= 1_000_000;
       let body: unknown = null;
       try {
@@ -589,7 +589,7 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     });
     for (const captura of recentes) {
       expect(captura.method).toBe("POST");
-      expect(captura.path).toBe(`/${VERSAO_PADRAO_DA_GRAPH}/${DATASET_ID}/events`);
+      expect(captura.path).toBe(`/${VERSAO_DA_GRAPH_DE_ANUNCIO}/${DATASET_ID}/events`);
       expect(captura.bearerValido, "somente o bearer sintético chega ao receptor").toBe(true);
       expect(captura.status === 200 || captura.status === 503).toBe(true);
       const body = captura.body as {
@@ -670,7 +670,7 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     const [post] = posts(eventId);
     expect(post).toMatchObject({
       method: "POST",
-      path: `/${VERSAO_PADRAO_DA_GRAPH}/${DATASET_ID}/events`,
+      path: `/${VERSAO_DA_GRAPH_DE_ANUNCIO}/${DATASET_ID}/events`,
       bearerValido: true,
       status: 200,
     });
