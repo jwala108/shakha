@@ -80,7 +80,7 @@ describe("Connect rate na tela", () => {
   it("formata o percentual como as colunas de porcentagem vizinhas", () => {
     render(<TabelaDeCampanhas linhas={[linha({ connectRate: 70 })]} moeda="BRL" />);
 
-    expect(screen.getByText("70,00%")).toBeTruthy();
+    expect(screen.getByText("70.00%")).toBeTruthy();
   });
 
   it("mostra “—” quando não houve medição — nunca 0,00%", () => {
@@ -93,7 +93,7 @@ describe("Connect rate na tela", () => {
     // Campanha, Status, Veiculação, Início, Resultado, Custo por Resultado,
     // Valor Gasto, Impressões, Alcance, CPM, CTR → o Connect rate é a décima segunda.
     expect(celulas[11]?.textContent).toBe("—");
-    expect(within(corpo).queryByText("0,00%")).toBeNull();
+    expect(within(corpo).queryByText("0.00%")).toBeNull();
   });
 });
 
