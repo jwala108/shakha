@@ -152,7 +152,7 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
                   "das chamadas de turno passaram de 100 mil tokens de entrada nos últimos 30 dias",
                   idioma,
                 )}
-                {` (${aviso.acima_do_limite.toLocaleString("pt-BR")} de ${aviso.chamadas.toLocaleString("pt-BR")}).`}
+                {` (${aviso.acima_do_limite.toLocaleString("en-US")} de ${aviso.chamadas.toLocaleString("en-US")}).`}
               </li>
             ))}
           </ul>

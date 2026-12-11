@@ -82,7 +82,7 @@ function Numero({ valor, casas = 0 }: { valor: number | null; casas?: number }) 
   if (valor === null) return <span className="text-muted-foreground">{TRACO}</span>;
   return (
     <>
-      {valor.toLocaleString("pt-BR", {
+      {valor.toLocaleString("en-US", {
         minimumFractionDigits: casas,
         maximumFractionDigits: casas,
       })}
@@ -166,7 +166,7 @@ function Percentual({
     );
   return (
     <>
-      {valor.toLocaleString("pt-BR", {
+      {valor.toLocaleString("en-US", {
         minimumFractionDigits: casas,
         maximumFractionDigits: casas,
       })}
@@ -260,7 +260,7 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
     if (valor === null) return <span className="text-muted-foreground">{TRACO}</span>;
     return (
       <>
-        {valor.toLocaleString("pt-BR", {
+        {valor.toLocaleString("en-US", {
           style: "currency",
           currency: moeda,
           minimumFractionDigits: casas,

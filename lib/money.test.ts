@@ -149,8 +149,8 @@ describe("parseReaisToCents — o separador vem da MOEDA da organização (#3331
 
 describe("formatCentsBRL", () => {
   it("mostra em reais o que está guardado em centavos", () => {
-    expect(formatCentsBRL(24990).replace(/ /g, " ")).toBe("R$ 249,90");
-    expect(formatCentsBRL(0).replace(/ /g, " ")).toBe("R$ 0,00");
+    expect(formatCentsBRL(24990).replace(/ /g, " ")).toBe("R$249.90");
+    expect(formatCentsBRL(0).replace(/ /g, " ")).toBe("R$0.00");
   });
 });
 
