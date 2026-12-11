@@ -338,7 +338,7 @@ async function MarcaDosClientComponents({ children }: { children: React.ReactNod
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      lang="pt-BR"
+      lang="en"
       data-theme="light"
       suppressHydrationWarning
       // As famílias da tela Aparência só DECLARAM custom properties aqui

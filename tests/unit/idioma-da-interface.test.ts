@@ -132,8 +132,9 @@ describe("os elos que somem sem barulho", () => {
     expect(servidor, "a membership deixou de trazer o idioma da organização").toMatch(
       /organizations\((?=[^)]*\blocale\b)[^)]*\)/,
     );
-    expect(servidor, "o idioma da sessão parou de cair na organização").toMatch(
-      /locale \?\? \(await localeDaOrgAtiva\(memberships\)\)/,
+    // Deliberate: the product is English-only, so the session language is fixed.
+    expect(servidor, "the session language must stay locked to English").toMatch(
+      /const idioma: Idioma = "en"/,
     );
     expect(readFileSync("lib/auth/types.ts", "utf8")).toMatch(/idioma: Idioma/);
     // E o provider de idioma é SEPARADO do de autenticação. A primeira versão
